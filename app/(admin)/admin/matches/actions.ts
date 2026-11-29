@@ -94,6 +94,7 @@ export async function updateMatchScore(id: string, formData: FormData): Promise<
   const homeScoreStr = formData.get('homeScore') as string;
   const awayScoreStr = formData.get('awayScore') as string;
   const status = formData.get('status') as 'scheduled' | 'live' | 'completed' | 'forfeit' | 'cancelled';
+  const scheduledAtStr = formData.get('scheduledAt') as string | null;
 
   if (!status) {
     return { success: false, error: 'Status is required.' };
@@ -111,14 +112,32 @@ export async function updateMatchScore(id: string, formData: FormData): Promise<
     return { success: false, error: 'Scores cannot be negative.' };
   }
 
+  let scheduledAt: Date | undefined;
+  if (scheduledAtStr !== null && scheduledAtStr.trim() !== '') {
+    scheduledAt = parseEastern(scheduledAtStr);
+    if (Number.isNaN(scheduledAt.getTime())) {
+      return { success: false, error: 'Invalid scheduled date and time.' };
+    }
+  }
+
   try {
+    const updateValues: {
+      homeScore: number | null;
+      awayScore: number | null;
+      status: 'scheduled' | 'live' | 'completed' | 'forfeit' | 'cancelled';
+      scheduledAt?: Date;
+    } = {
+      homeScore,
+      awayScore,
+      status,
+    };
+    if (scheduledAt) {
+      updateValues.scheduledAt = scheduledAt;
+    }
+
     await db
       .update(schema.matches)
-      .set({
-        homeScore,
-        awayScore,
-        status,
-      })
+      .set(updateValues)
       .where(eq(schema.matches.id, id));
   } catch (error) {
     console.error('Failed to update match', error);

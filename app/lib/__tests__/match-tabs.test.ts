@@ -180,6 +180,18 @@ describe('local effect of a saved edit', () => {
     const res = applySavedMatch([item('3', 'scheduled', FUTURE)], '3', { status: 'cancelled', homeScore: null, awayScore: null }, 'upcoming', NOW);
     expect(res.items).toHaveLength(0);
   });
+
+  it('updating scheduledAt to future moves a match from Needs results out of the tab', () => {
+    const res = applySavedMatch(list, '1', { status: 'scheduled', homeScore: null, awayScore: null, scheduledAt: FUTURE }, 'needs-results', NOW);
+    expect(res.removed).toBe(true);
+    expect(res.items.map((i) => i.id)).toEqual(['2']);
+  });
+
+  it('updating scheduledAt updates the scheduledAt field on the item', () => {
+    const res = applySavedMatch(list, '1', { status: 'scheduled', homeScore: null, awayScore: null, scheduledAt: '2026-10-22T20:00:00Z' }, 'all', NOW);
+    expect(res.removed).toBe(false);
+    expect(res.items[0].scheduledAt).toBe('2026-10-22T20:00:00Z');
+  });
 });
 
 describe('schedule form division options', () => {

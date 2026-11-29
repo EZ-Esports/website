@@ -4,7 +4,7 @@
  */
 const NY = 'America/New_York';
 
-export type NYFormat = 'ymd' | 'date-long' | 'date-short' | 'time' | 'time-bare';
+export type NYFormat = 'ymd' | 'date-long' | 'date-short' | 'time' | 'time-bare' | 'datetime-local';
 
 /** Milliseconds the given timezone is ahead of UTC at the given instant. */
 function tzOffsetMs(date: Date, timeZone: string): number {
@@ -130,5 +130,23 @@ export function formatNY(date: Date, format: NYFormat): string {
         hour: 'numeric',
         minute: '2-digit',
       });
+    case 'datetime-local': {
+      if (Number.isNaN(date.getTime())) return '';
+      const parts = Object.fromEntries(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: NY,
+          hourCycle: 'h23',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+          .formatToParts(date)
+          .map((p) => [p.type, p.value])
+      );
+      const hour = String(+parts.hour % 24).padStart(2, '0');
+      return `${parts.year}-${parts.month}-${parts.day}T${hour}:${parts.minute}`;
+    }
   }
 }

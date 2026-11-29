@@ -100,5 +100,13 @@ describe('formatNY', () => {
     const parsed = parseEastern(input);
     expect(formatNY(parsed, 'time')).toBe('7:00 PM ET');
     expect(formatNY(parsed, 'ymd')).toBe('2026-09-18');
+    expect(formatNY(parsed, 'datetime-local')).toBe('2026-09-18T19:00');
+  });
+
+  it('formats datetime-local in America/New_York and handles invalid dates', () => {
+    // 2026-11-28 19:30 UTC is 14:30 EST (UTC-5)
+    const date = new Date('2026-11-28T19:30:00.000Z');
+    expect(formatNY(date, 'datetime-local')).toBe('2026-11-28T14:30');
+    expect(formatNY(new Date(NaN), 'datetime-local')).toBe('');
   });
 });

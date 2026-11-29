@@ -46,7 +46,7 @@ import {
   type MatchTab,
   type MatchTabCounts,
 } from '@/app/lib/db/match-page';
-import { formatNY } from '@/app/lib/dates';
+import { formatNY, parseEastern } from '@/app/lib/dates';
 import { applySavedMatch, divisionBlockStarts, groupMatchesByDay, parseScoreInput } from '@/app/lib/admin-match-list';
 import {
   DEFAULT_MATCH_FACETS,
@@ -393,6 +393,7 @@ export default function AdminMatchExplorer({
         status,
         homeScore: parseScoreInput(String(fd.get('homeScore') ?? '')),
         awayScore: parseScoreInput(String(fd.get('awayScore') ?? '')),
+        ...(fd.get('scheduledAt') ? { scheduledAt: parseEastern(String(fd.get('scheduledAt'))).toISOString() } : {}),
       };
       const at = new Date();
       setNowMs(at.getTime());
@@ -426,7 +427,15 @@ export default function AdminMatchExplorer({
       setToast({ message: 'Enter both scores before marking a match completed or forfeit.', type: 'error' });
       return;
     }
-    void persist(match, fd, status, 'Result saved.');
+    const scheduledAtRaw = fd.get('scheduledAt');
+    if (scheduledAtRaw && typeof scheduledAtRaw === 'string' && scheduledAtRaw.trim() !== '') {
+      const parsedDate = parseEastern(scheduledAtRaw);
+      if (Number.isNaN(parsedDate.getTime())) {
+        setToast({ message: 'Invalid scheduled date and time.', type: 'error' });
+        return;
+      }
+    }
+    void persist(match, fd, status, 'Match saved.');
   };
 
   const markCancelled = (match: MatchPageItemDto) => {
@@ -908,12 +917,24 @@ export default function AdminMatchExplorer({
                                     ))}
                                   </select>
                                 </div>
+                                <div>
+                                  <label htmlFor={`scheduled-at-${match.id}`} className="mb-1 block text-xs text-foreground-secondary">
+                                    Scheduled time <span className="text-foreground-muted">(EST/EDT)</span>
+                                  </label>
+                                  <input
+                                    id={`scheduled-at-${match.id}`}
+                                    name="scheduledAt"
+                                    type="datetime-local"
+                                    defaultValue={formatNY(new Date(match.scheduledAt), 'datetime-local')}
+                                    className={cx(input, 'h-11 w-auto text-xs tabular-nums sm:h-10')}
+                                  />
+                                </div>
                                 <div className="flex items-center gap-2 sm:ml-auto">
                                   <button type="button" onClick={() => closeEditor(match.id)} disabled={saving} className={cx(ghostBtnSm, 'max-sm:h-11')}>
                                     Cancel
                                   </button>
                                   <button type="submit" disabled={saving} aria-busy={saving} className={cx(primaryBtnSm, 'max-sm:h-11')}>
-                                    <PendingLabel pending={saving} label="Save result" pendingLabel="Saving…" />
+                                    <PendingLabel pending={saving} label="Save match" pendingLabel="Saving…" />
                                   </button>
                                 </div>
                               </form>

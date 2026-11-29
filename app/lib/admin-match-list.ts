@@ -70,7 +70,7 @@ export function groupMatchesByDay<T extends { scheduledAt: string }>(items: T[])
 export function applySavedMatch(
   items: MatchPageItemDto[],
   matchId: string,
-  saved: { status: MatchStatus; homeScore: number | null; awayScore: number | null },
+  saved: { status: MatchStatus; homeScore: number | null; awayScore: number | null; scheduledAt?: string },
   tab: MatchTab,
   now: Date,
 ): { items: MatchPageItemDto[]; removed: boolean } {
