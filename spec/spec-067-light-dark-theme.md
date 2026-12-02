@@ -1,6 +1,6 @@
-# spec-066 — Public light and dark theme
+# spec-067 — Public light and dark theme
 
-- **Spec ID:** spec-066
+- **Spec ID:** spec-067
 - **Title:** Public light and dark theme
 - **Status:** In Progress
 - **PR / Commit:** branch `feat/light-dark-mode-v2`
@@ -13,7 +13,7 @@ The public site shipped as a single dark appearance. The same behavior merged as
 
 ## Design Decisions
 
-- **Choice.** The header control is a React Aria button that toggles Light and Dark. The stored value is a cookie, `ez-theme`, and it is only ever `light` or `dark`. No cookie means follow the operating system.
+- **Choice.** The header control is a React Aria button that toggles Light and Dark. It sits at the end of the bar, after Submit Interest, so the nav links stay one group. The stored value is a cookie, `ez-theme`, and it is only ever `light` or `dark`. No cookie means follow the operating system.
 - **Where it is applied.** An explicit choice adds `theme-light` or `theme-dark` on `<html>` during SSR. System adds neither. A `prefers-color-scheme: light` rule in `globals.css` paints the light tokens when the OS is light and the visitor has not chosen dark. There is no boot script.
 - **What stays dark.** `.theme-dark` restates the dark tokens. It is on the header (white wordmark, and the bar sits on photographs), photo heroes (`HomeHero`, `AboutHero`, `Hero`), and photo lightboxes (the overlay is portaled, so the class has to be on the overlay). Hero headlines opt out of that light-on-dark type in light mode via `.hero-copy`. The staff shell (`.admin-shell`), its portaled dialogs (`.admin-modal-overlay`, `.admin-popover`), the staff setup error page, and the school manager portal (`.theme-dark` on `PortalShell`) stay dark for the same reason: they hardcode light-on-dark text.
 - **Apply forms.** `/apply` and `/apply/staff` keep their own `.theme-light` section, so the form stays a light document when the rest of the site is dark.

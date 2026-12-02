@@ -79,12 +79,12 @@ export default function Header() {
             <div className="hidden md:flex items-center gap-4 lg:gap-6">
               <Navigation />
             </div>
-            <ThemeToggle />
             <div className="hidden md:block shrink-0">
               <CutCTA href={ROUTES.apply} variant="primary" size="sm">
                 Submit Interest
               </CutCTA>
             </div>
+            <ThemeToggle />
 
           {/* Mobile Menu Button */}
           <Button
