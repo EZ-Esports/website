@@ -28,7 +28,10 @@ export function riotIdKey(name: string, tag: string): string {
   return normalizeRiotId(`${name}#${tag}`);
 }
 
-/** The Riot IDs of every enrolled player (starters and subs, coaches excluded) of each school's roster. */
+/**
+ * The Riot IDs allowed to play for each school: every enrolled player (starters and subs, coaches
+ * excluded) of its match roster, plus its JV roster(s) when the match roster is Varsity.
+ */
 export interface RosterRiotIds {
   home: ReadonlySet<string>;
   away: ReadonlySet<string>;
@@ -45,9 +48,9 @@ export type AttributionResult =
 
 /**
  * Decides which school played each side of one game. A side belongs to a school only when EVERY
- * player on it is on that school's roster (starters and subs alike: a roster holds up to 10 and any
- * 5 may play), and the two sides must belong to different schools. Sides may swap between games.
- * Anyone on a side who is not on that school's roster rejects the game, naming the Riot IDs.
+ * player on it is among that school's allowed Riot IDs (see `RosterRiotIds`; starters and subs
+ * alike), and the two sides must belong to different schools. Sides may swap between games.
+ * Anyone on a side who is not allowed for that school rejects the game, naming the Riot IDs.
  */
 export function attributeGame(game: NormalizedGame, rosters: RosterRiotIds): AttributionResult {
   if (game.queueId !== CUSTOM_QUEUE_ID) {

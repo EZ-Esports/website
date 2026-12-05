@@ -178,7 +178,6 @@ function CreateRosterModalContent({
             >
               <option value="A">Division A (Premier / Varsity)</option>
               <option value="B">Division B (Junior Varsity / Challenger)</option>
-              <option value="Open">Open Division</option>
             </select>
           </div>
 
