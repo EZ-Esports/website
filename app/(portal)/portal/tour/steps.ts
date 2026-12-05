@@ -198,7 +198,7 @@ export const TOUR_SECTIONS: TourSection[] = [
         id: 'result-rules',
         anchor: 'matches-list',
         title: 'What makes a game valid',
-        body: 'Each game must be a custom game that was played to completion (not a surrender or forfeit). Every player on a team must be on that school’s roster with the same Riot ID, and the two teams must be your two schools. Team size does not matter. A player who is not on the roster gets the game refused, and the message names them, so fix the roster and resubmit.',
+        body: 'Each game must be a custom game that was played to completion (not a surrender or forfeit). Every player on a team must be on that school’s roster with the same Riot ID (in a Varsity match, its JV players may sub in too), and the two teams must be your two schools. Team size does not matter. A player who is not on the roster gets the game refused, and the message names them, so fix the roster and resubmit.',
       },
       {
         id: 'result-timing',

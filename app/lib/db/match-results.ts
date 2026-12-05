@@ -3,13 +3,14 @@ import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { db } from './index';
 import { dbErrorChain } from '../text-utils';
 import * as schema from './schema';
+import { canonicalDivision } from './match-page';
 import { normalizeRiotId, type RosterRiotIds, type SeriesResult } from '../match-results/series';
 import { throttleDecision, USER_WINDOW_MS, type ThrottleDecision } from '../match-results/throttle';
 import type { GameRepository } from '../match-results/resolve-series';
 import type { NormalizedGame, NormalizedPlayer, TeamSide } from '../match-results/types';
 
-/** The Riot IDs known for one roster: in-game names entered on it plus verified Riot identities. */
-async function rosterRiotIds(rosterId: string): Promise<Set<string>> {
+/** The Riot IDs known for these rosters: in-game names entered on them plus verified Riot identities. */
+async function rosterRiotIds(rosterIds: string[]): Promise<Set<string>> {
   const rows = await db
     .select({
       role: schema.players.role,
@@ -24,7 +25,7 @@ async function rosterRiotIds(rosterId: string): Promise<Set<string>> {
         eq(schema.playerIdentities.provider, 'riot')
       )
     )
-    .where(eq(schema.players.rosterId, rosterId));
+    .where(inArray(schema.players.rosterId, rosterIds));
 
   const keys = new Set<string>();
   for (const row of rows) {
@@ -37,8 +38,39 @@ async function rosterRiotIds(rosterId: string): Promise<Set<string>> {
   return keys;
 }
 
+/**
+ * The rosters whose players may play for a match roster: the roster itself and, when it is Varsity,
+ * the JV roster(s) of the same school, game and season (JV players may sub up, never the reverse).
+ */
+async function eligibleRosterIds(matchRosterId: string): Promise<string[]> {
+  const [roster] = await db
+    .select({
+      schoolId: schema.rosters.schoolId,
+      gameId: schema.rosters.gameId,
+      seasonId: schema.rosters.seasonId,
+      division: schema.rosters.division,
+    })
+    .from(schema.rosters)
+    .where(eq(schema.rosters.id, matchRosterId));
+  if (!roster || canonicalDivision(roster.division) !== 'Varsity') return [matchRosterId];
+
+  const siblings = await db
+    .select({ id: schema.rosters.id, division: schema.rosters.division })
+    .from(schema.rosters)
+    .where(
+      and(
+        eq(schema.rosters.schoolId, roster.schoolId),
+        eq(schema.rosters.gameId, roster.gameId),
+        eq(schema.rosters.seasonId, roster.seasonId)
+      )
+    );
+  return [matchRosterId, ...siblings.filter((r) => canonicalDivision(r.division) === 'JV').map((r) => r.id)];
+}
+
+/** The Riot IDs allowed to play for each side of a league match, decided per side. */
 export async function getMatchRosterRiotIds(homeRosterId: string, awayRosterId: string): Promise<RosterRiotIds> {
-  const [home, away] = await Promise.all([rosterRiotIds(homeRosterId), rosterRiotIds(awayRosterId)]);
+  const forSide = async (rosterId: string) => rosterRiotIds(await eligibleRosterIds(rosterId));
+  const [home, away] = await Promise.all([forSide(homeRosterId), forSide(awayRosterId)]);
   return { home, away };
 }
 

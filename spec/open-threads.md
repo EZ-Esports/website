@@ -281,3 +281,8 @@ Tracked on GitHub; listed here so a later agent knows they exist. Check `gh issu
 - Not checked: a Supabase-level ban (`banned_until`) on the target. The in-process rate limiter resets on cold start; a persistent store would be the upgrade (same note as the login limiter).
 - The admin dialog was type-checked and unit-tested but not viewed in a browser (needs sign-in and the migrated table).
 - **Deliberate gap: no staff-account password reset.** Managers have no other recovery path; a staff password can be reset by an Owner in the Supabase dashboard. Re-enabling is a small change (add `'staff'` to `enabledKinds` in `app/lib/password-reset/server.ts`, a `kind` parameter on the actions and a menu item on `StaffRow`), with no migration.
+
+## JV subs in Varsity results (spec-067)
+
+- **Rules page not reconciled (owner decision).** `/rules` 1.3 limits Varsity to its "primary starting roster and registered substitutes", bars playing both tiers in one match week and locks a JV player to Varsity after three call-ups; 1.5 requires mid-season substitutions to be approved 48 hours ahead. The upload check enforces none of the last three and does not count call-ups.
+- **No minimum of Varsity players (owner decision).** A side made entirely of JV players is accepted for a Varsity match, so pasting the JV game IDs into the Varsity match between the same two schools completes it; the later JV submission is then refused as already counted, and staff have to fix it. A possible guard is to require at least one match-roster player per side.
