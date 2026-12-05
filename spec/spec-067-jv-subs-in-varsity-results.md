@@ -2,7 +2,7 @@
 
 - **Spec ID:** spec-067
 - **Title:** The match result upload accepts a school's JV players in its Varsity matches
-- **Status:** Implemented on branch `feat/jv-subs-in-varsity-results`, not yet merged. No migration
+- **Status:** Merged in PR #355 (2026-12-05). No migration
 - **Date:** 2026-12-04
 - **Scope:** `app/lib/db/match-results.ts`, doc comments in `app/lib/match-results/series.ts`, one portal tour sentence, the division dropdown in `CreateRosterModal.tsx`.
 - **Relationship to other work:** widens the roster rule of [spec-038](spec-038-match-results-from-game-data.md) (as amended by [spec-052](spec-052-three-match-link-fields.md)).
