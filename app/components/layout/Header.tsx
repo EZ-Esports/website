@@ -71,10 +71,10 @@ export default function Header() {
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-4 lg:gap-6">
+          <div className="hidden md:flex items-center gap-2 lg:gap-6">
             <Navigation />
-            <CutCTA href={ROUTES.apply} variant="primary" size="sm" className="shrink-0">
-              Submit Interest
+            <CutCTA href={ROUTES.apply} variant="primary" size="sm" className="shrink-0 normal-case tracking-normal [&>span:last-child]:font-black [&>span:last-child]:text-[13px]">
+              Apply to Play
             </CutCTA>
           </div>
 
@@ -131,10 +131,10 @@ export default function Header() {
                   <CutCTA
                     href={ROUTES.apply}
                     variant="primary"
-                    className="w-full"
+                    className="w-full normal-case tracking-normal [&>span:last-child]:font-black [&>span:last-child]:text-[13px]"
                     onPress={handleCloseMenu}
                   >
-                    Submit Interest
+                    Apply to Play
                   </CutCTA>
                 </div>
               </div>

@@ -16,7 +16,7 @@ EZ Esports is the public site and staff CMS for a NYC high-school esports league
 | `/leadership`, `/leadership/[year]` | Yearly org staff from `people` + `leadership_terms`. |
 | `/archives` | Per-game “Command Deck” (`f6ea83c`). Header Competition menu **Past Seasons** (`70f0a11`, reverses `ced68c1` chrome) and footer Archives. |
 | `/sponsors` | Tiered sponsors + Embla marquee. |
-| `/apply` | School **Submit Interest** form (Google Form parity). Header/heading `3afc647` / `f9eeabc`. Page `<title>` and `Navigation.tsx` dropdown still say “Apply to Play.” |
+| `/apply` | School **Submit Interest** form (Google Form parity). Header/heading `3afc647` / `f9eeabc`. The header CTA and page `<title>` say “Apply to Play” ([spec-068](spec-068-nav-bar-rework.md)). |
 | `/apply/staff` | Staff application (`d6518cc`). Nine divisions (Software Engineering, Systems Engineering, Data Science, Marketing, Operations, Development, Productions Crew (label now "Productions Crew: Observer, shoutcaster, and/or graphics producer", spec-008), Legal, Game Regulations), where Game Regulations Division asks a required open-answer follow-up ("Which game director position are you interested in?", 500-character cap). The why-join answer shows its character limit (1,500); the Game Regulations answer (500) and Other links (1,000) are capped without a notice. Required PDF resume (private `staff-resumes` bucket), optional LinkedIn (linkedin.com hosts only) and "Other links", required unpaid-volunteer acknowledgement, recruiting intro with the mission statement, an "Unpaid volunteer" tag, and no future-pay wording ([spec-007](spec-007-staff-application-resume.md)). Optional "Referred by" name (50 chars) at the bottom of Role & Resume ([spec-008](spec-008-staff-application-referral.md)). Admin opens resumes via a 60 s signed URL. |
 | `/rules` | League Rulebook & Code of Conduct (`6732658`, PR #132). Linked from apply consent. |
 | `/terms` | Terms of Service (PR #194, #191; rewritten, effective 25 Nov 2026, [spec-066](spec-066-terms-of-service-rewrite.md)). Linked from the footer and the apply consent checkboxes. |
@@ -73,7 +73,7 @@ Server actions must authorize themselves. Middleware refreshes JWT on `/admin` a
 
 ## Apply / legal
 
-`/apply` is intake, not enrollment — that is why the CTA is “Submit Interest.” Payload is versioned `details jsonb`: `v1` (early team-registration) and `v2` (club-officer, Google Form shape) for school interest; staff applications add `v3` and `v4` ([spec-007](spec-007-staff-application-resume.md)). The legacy `message` text column was removed (PR #169, #201); old rows are rendered from `details`. Rows are append-only; status changes are event-log inserts, not in-place overwrites (`a107a01`, `6df7d59`). Admin CSV export RFC-4180-escapes and prefixes formula-injection (`=`, `+`, `-`, `@`) — `app/lib/csv.ts`, CWE-1236.
+`/apply` is intake, not enrollment — the form itself says “Submit Interest.” Payload is versioned `details jsonb`: `v1` (early team-registration) and `v2` (club-officer, Google Form shape) for school interest; staff applications add `v3` and `v4` ([spec-007](spec-007-staff-application-resume.md)). The legacy `message` text column was removed (PR #169, #201); old rows are rendered from `details`. Rows are append-only; status changes are event-log inserts, not in-place overwrites (`a107a01`, `6df7d59`). Admin CSV export RFC-4180-escapes and prefixes formula-injection (`=`, `+`, `-`, `@`) — `app/lib/csv.ts`, CWE-1236.
 
 `/rules` existed for hours on 17 Aug (`5fb8608`) and was pulled the same day (`a2b6cf1`). The page at HEAD is the 12 Sep republication. For ~four weeks the consent checkbox had no live rules link. `1e0e8d1` (#80) added remaining Google Form questions and dropped the Notice banner plus staff Discord contact mentions.
 
@@ -85,7 +85,7 @@ The other-clubs prompt in the apply form names “Super Smash Bros. Ultimate, Te
 
 ## Branding inconsistencies at HEAD
 
-- **Submit Interest vs Apply to Play vs Apply Now.** Header/mobile CTA and apply heading say “Submit Interest.” Page `<title>` and nav dropdown still “Apply to Play.” `/about` hero CTA and bottom CTA still “Apply Now”; footer link label is “Apply” (not Submit Interest). `CutCTA` comment still describes Apply to Play.
+- **Submit Interest vs Apply to Play vs Apply Now.** Header/mobile CTA and page `<title>` say “Apply to Play” ([spec-068](spec-068-nav-bar-rework.md)); the apply heading still says “Submit Interest.” `/about` hero CTA and bottom CTA still “Apply Now”; footer link label is “Apply” (not Submit Interest).
 - **Student-founded vs student-run vs student-led.** Homepage heading/pillar: “Student-Founded” (`3959d7e`). Body copy on the same section: “student-led” / “run by high school students.” Footer and `/privacy` still say “student-run.” `/about` scoreboard, operations card, and “Ten Student-Run Divisions” heading still say student-run.
 - **TETR.IO vs Tetris.** Display name `TETR.IO`; slug `tetris`.
 
