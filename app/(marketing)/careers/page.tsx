@@ -12,7 +12,7 @@ import {
 } from 'react-icons/hi2';
 
 export const metadata: Metadata = {
-  title: 'Careers & Get Involved | EZ Esports',
+  title: 'Careers | EZ Esports',
   description:
     'Join the team building New York City’s premier high school esports league. Explore open staff, broadcast, engineering, and operations roles.',
 };
