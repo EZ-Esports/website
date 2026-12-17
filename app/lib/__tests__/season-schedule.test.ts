@@ -91,10 +91,10 @@ describe('dates', () => {
     expect(addWeeksYmd('2026-12-28', 1)).toBe('2027-01-04');
   });
 
-  it('keeps 7:00 PM Eastern across the November DST change', () => {
-    // Sunday 1 Nov 2026 is the fall-back day: 7 PM EDT is 23:00Z before, 7 PM EST is 00:00Z after.
-    expect(kickoffForRound('2026-10-28', 1).toISOString()).toBe('2026-10-28T23:00:00.000Z');
-    expect(kickoffForRound('2026-10-28', 2).toISOString()).toBe('2026-11-05T00:00:00.000Z');
+  it('keeps 8:00 PM Eastern across the November DST change', () => {
+    // Sunday 1 Nov 2026 is the fall-back day: 8 PM EDT is 00:00Z before, 8 PM EST is 01:00Z after.
+    expect(kickoffForRound('2026-10-28', 1).toISOString()).toBe('2026-10-29T00:00:00.000Z');
+    expect(kickoffForRound('2026-10-28', 2).toISOString()).toBe('2026-11-05T01:00:00.000Z');
   });
 });
 
@@ -122,7 +122,7 @@ describe('buildSeasonPlan', () => {
     expect(plan.rosterDivision).toBe('A');
   });
 
-  it('plans 28 matches, 7 per school, on weekly 7 PM ET kickoffs', () => {
+  it('plans 28 matches, 7 per school, on weekly 8 PM ET kickoffs', () => {
     const plan = buildSeasonPlan({ ...base, existingTeams: [], existingRosters: [] });
     expect(plan.matches).toHaveLength(28);
     for (const s of schools) expect(plan.matchesPerSchool[s.id]).toBe(7);

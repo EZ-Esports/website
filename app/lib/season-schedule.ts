@@ -10,7 +10,7 @@
  * union is 7-regular with no rematches, and the 7 rounds map directly onto 7 weeks.
  */
 import { parseEastern } from './dates';
-import { PROPOSED_START_TIME_ET } from './reschedule-rules';
+import { MATCH_START_TIME_ET } from './reschedule-rules';
 
 export const REGULAR_SEASON_MATCHES = 7;
 export const MIN_SCHOOLS = REGULAR_SEASON_MATCHES + 1;
@@ -160,17 +160,17 @@ export function isDayOffWeek(dateYmd: string, daysOff: string[]): boolean {
   return getMatchingDaysOffForWeek(dateYmd, daysOff).length > 0;
 }
 
-/** Kickoff instant for a specific calendar date at 7:00 PM Eastern. */
+/** Kickoff instant for a specific calendar date at 8:00 PM Eastern. */
 export function kickoffForDate(dateYmd: string): Date {
-  const kickoff = parseEastern(`${dateYmd}T${PROPOSED_START_TIME_ET}`);
+  const kickoff = parseEastern(`${dateYmd}T${MATCH_START_TIME_ET}`);
   if (Number.isNaN(kickoff.getTime())) throw new Error('Could not resolve that date to a kickoff time.');
   return kickoff;
 }
 
 /**
- * Kickoff instant for a 1-based week without days off: the start date plus (week - 1) weeks at 7:00 PM Eastern,
- * the same slot reschedules are limited to. The wall time is resolved by `parseEastern` per date, so a
- * schedule that crosses a daylight-saving change keeps 7:00 PM local instead of drifting an hour.
+ * Kickoff instant for a 1-based week without days off: the start date plus (week - 1) weeks at 8:00 PM Eastern,
+ * the same slot reschedules use. The wall time is resolved by `parseEastern` per date, so a
+ * schedule that crosses a daylight-saving change keeps 8:00 PM local instead of drifting an hour.
  */
 export function kickoffForRound(startYmd: string, round: number): Date {
   return kickoffForDate(addWeeksYmd(startYmd, round - 1));

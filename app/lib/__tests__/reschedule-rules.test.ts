@@ -20,9 +20,9 @@ const NOW = new Date('2026-10-25T12:00:00.000Z');
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const at = (hoursFromNow: number) => new Date(NOW.getTime() + hoursFromNow * HOUR);
-/** 7:00 PM Eastern on the calendar day `days` after NOW: the only start time a proposal may use. */
-const sevenPm = (days: number) => parseEastern(`${new Date(NOW.getTime() + days * DAY).toISOString().slice(0, 10)}T19:00`);
-const MATCH_AT = sevenPm(10);
+/** 8:00 PM Eastern on the calendar day `days` after NOW: the only start time a proposal may use. */
+const eightPm = (days: number) => parseEastern(`${new Date(NOW.getTime() + days * DAY).toISOString().slice(0, 10)}T20:00`);
+const MATCH_AT = eightPm(10);
 
 describe('isLateRequest', () => {
   it('is on time at exactly 72 hours', () => {
@@ -39,43 +39,50 @@ describe('isLateRequest', () => {
 });
 
 describe('validateProposedTimes', () => {
-  it('accepts two future 7:00 PM ET times on different days', () => {
-    expect(validateProposedTimes([sevenPm(2), sevenPm(3)], NOW, MATCH_AT)).toBeNull();
+  it('accepts two future 8:00 PM ET times on different days', () => {
+    expect(validateProposedTimes([eightPm(2), eightPm(3)], NOW, MATCH_AT)).toBeNull();
   });
 
   it('requires at least two times', () => {
-    expect(validateProposedTimes([sevenPm(2)], NOW, MATCH_AT)).toMatch(/at least 2/);
+    expect(validateProposedTimes([eightPm(2)], NOW, MATCH_AT)).toMatch(/at least 2/);
     expect(validateProposedTimes([], NOW, MATCH_AT)).toMatch(/at least 2/);
   });
 
   it('allows at most five times', () => {
-    const six = [2, 3, 4, 5, 6, 7].map(sevenPm);
+    const six = [2, 3, 4, 5, 6, 7].map(eightPm);
     expect(validateProposedTimes(six, NOW, MATCH_AT)).toMatch(/no more than 5/);
     expect(validateProposedTimes(six.slice(0, 5), NOW, MATCH_AT)).toBeNull();
   });
 
   it('rejects a date with a year past four digits', () => {
     const farFuture = new Date(Date.UTC(10001, 0, 1, 23, 0, 0));
-    expect(validateProposedTimes([sevenPm(2), farFuture], NOW, MATCH_AT)).toMatch(/four-digit year/);
+    expect(validateProposedTimes([eightPm(2), farFuture], NOW, MATCH_AT)).toMatch(/four-digit year/);
   });
 
-  it('requires every time to start at 7:00 PM ET', () => {
-    expect(validateProposedTimes([sevenPm(2), at(100)], NOW, MATCH_AT)).toMatch(/7:00 PM ET/);
-    const sevenThirty = parseEastern(`${sevenPm(3).toISOString().slice(0, 10)}T19:30`);
-    expect(validateProposedTimes([sevenPm(2), sevenThirty], NOW, MATCH_AT)).toMatch(/7:00 PM ET/);
+  it('requires every time to start at 8:00 PM ET', () => {
+    expect(validateProposedTimes([eightPm(2), at(100)], NOW, MATCH_AT)).toMatch(/8:00 PM ET/);
+    const eightThirty = parseEastern(`${eightPm(3).toISOString().slice(0, 10)}T20:30`);
+    expect(validateProposedTimes([eightPm(2), eightThirty], NOW, MATCH_AT)).toMatch(/8:00 PM ET/);
+  });
+
+  it('rejects 7:00 PM ET, the old start time, in EDT and EST', () => {
+    for (const day of ['2026-10-28', '2026-11-12']) {
+      const times = [parseEastern(`${day}T19:00`), eightPm(30)];
+      expect(validateProposedTimes(times, NOW, MATCH_AT)).toMatch(/8:00 PM ET/);
+    }
   });
 
   it('rejects duplicate times, which are less than an hour apart', () => {
-    expect(validateProposedTimes([sevenPm(2), sevenPm(2)], NOW, MATCH_AT)).toMatch(/one hour apart/);
+    expect(validateProposedTimes([eightPm(2), eightPm(2)], NOW, MATCH_AT)).toMatch(/one hour apart/);
   });
 
   it('rejects past times and the current match time', () => {
-    expect(validateProposedTimes([sevenPm(-1), sevenPm(3)], NOW, MATCH_AT)).toMatch(/future/);
-    expect(validateProposedTimes([MATCH_AT, sevenPm(3)], NOW, MATCH_AT)).toMatch(/current time/);
+    expect(validateProposedTimes([eightPm(-1), eightPm(3)], NOW, MATCH_AT)).toMatch(/future/);
+    expect(validateProposedTimes([MATCH_AT, eightPm(3)], NOW, MATCH_AT)).toMatch(/current time/);
   });
 
   it('rejects an unparseable time', () => {
-    expect(validateProposedTimes([new Date(NaN), sevenPm(3)], NOW, MATCH_AT)).toMatch(/not a valid/);
+    expect(validateProposedTimes([new Date(NaN), eightPm(3)], NOW, MATCH_AT)).toMatch(/not a valid/);
   });
 });
 

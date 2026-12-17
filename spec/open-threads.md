@@ -231,7 +231,7 @@ Tracked on GitHub; listed here so a later agent knows they exist. Check `gh issu
 ## Generate season follow-ups (spec-046)
 
 - The lock, bulk inserts and UI have not been exercised against a real database or in a browser.
-- Week 1 date and the fixed 7 PM ET slot are the only schedule inputs; holidays and per-week skips are not modelled.
+- Week 1 date and the fixed 8 PM ET slot are the only schedule inputs; holidays and per-week skips are not modelled.
 - `createMatch`/`deleteMatch` do not lock the season row, so a hand-scheduled match racing Generate's commit can slip in between its check and insert (spec-046). Left as is; revisit if it ever happens.
 
 ## Reschedule without staff approval (spec-054)

@@ -71,7 +71,7 @@ vi.mock('@/app/lib/db', () => ({ db: mocks.db }));
 vi.mock('next/cache', () => ({ updateTag: mocks.updateTag, revalidatePath: mocks.revalidatePath }));
 vi.mock('../manager-auth', () => ({ assertManagerForSchoolGame: mocks.assertManagerForSchoolGame }));
 
-import { MAX_RESCHEDULE_REQUESTS_PER_SEASON } from '@/app/lib/reschedule-rules';
+import { outdatedTimeMessage, MAX_RESCHEDULE_REQUESTS_PER_SEASON } from '@/app/lib/reschedule-rules';
 import {
   cancelReschedule,
   counterReschedule,
@@ -106,7 +106,7 @@ const request = (over: Record<string, unknown> = {}) => ({
 });
 
 // Eastern wall-clock proposals (November: EST, UTC-5), well inside the future and an hour apart.
-const PROPOSALS = ['2026-11-12T19:00', '2026-11-13T19:00'];
+const PROPOSALS = ['2026-11-12T20:00', '2026-11-13T20:00'];
 
 function asManager(over: Record<string, unknown> = {}) {
   mocks.assertManagerForSchoolGame.mockResolvedValue({
@@ -242,19 +242,19 @@ describe('requestReschedule', () => {
     expect((await requestReschedule(params)).error).toMatch(/not started/);
   });
 
-  it('enforces two proposed times, all at 7:00 PM ET, and no duplicates', async () => {
+  it('enforces two proposed times, all at 8:00 PM ET, and no duplicates', async () => {
     mocks.queue.push([match()]);
     expect((await requestReschedule({ ...params, proposedTimes: [PROPOSALS[0]] })).error).toMatch(/at least 2/);
     mocks.queue.push([match()]);
-    const notSevenPm = await requestReschedule({
+    const notEightPm = await requestReschedule({
       ...params,
-      proposedTimes: ['2026-11-12T19:00', '2026-11-13T18:30'],
+      proposedTimes: ['2026-11-12T20:00', '2026-11-13T19:00'],
     });
-    expect(notSevenPm.error).toMatch(/7:00 PM ET/);
+    expect(notEightPm.error).toMatch(/8:00 PM ET/);
     mocks.queue.push([match()]);
     const duplicate = await requestReschedule({
       ...params,
-      proposedTimes: ['2026-11-12T19:00', '2026-11-12T19:00'],
+      proposedTimes: ['2026-11-12T20:00', '2026-11-12T20:00'],
     });
     expect(duplicate.error).toMatch(/one hour apart/);
     expect(mocks.inserted).toEqual([]);
@@ -273,13 +273,13 @@ describe('requestReschedule', () => {
       originalScheduledAt: MATCH_AT,
     });
     expect(options).toHaveLength(2);
-    // 19:00 ET on 12 Nov (EST) is 00:00 UTC on 13 Nov.
-    expect(options[0]).toMatchObject({ requestId: 'req-1', proposedAt: new Date('2026-11-13T00:00:00.000Z') });
+    // 20:00 ET on 12 Nov (EST) is 01:00 UTC on 13 Nov.
+    expect(options[0]).toMatchObject({ requestId: 'req-1', proposedAt: new Date('2026-11-13T01:00:00.000Z') });
   });
 
   it('flags a request under 72 hours as late', async () => {
     mocks.queue.push([match({ scheduledAt: new Date(NOW.getTime() + 48 * HOUR) })], [], [{ used: 0 }], [{ id: 'req-1' }], []);
-    await requestReschedule({ ...params, proposedTimes: ['2026-10-28T19:00', '2026-10-29T19:00'] });
+    await requestReschedule({ ...params, proposedTimes: ['2026-10-28T20:00', '2026-10-29T20:00'] });
     expect(mocks.inserted[0][0]).toMatchObject({ isLate: true });
   });
 
@@ -314,7 +314,7 @@ describe('respondToReschedule', () => {
   const option = (over: Record<string, unknown> = {}) => ({
     id: 'opt-1',
     requestId: 'req-1',
-    proposedAt: new Date(NOW.getTime() + 11 * 24 * HOUR),
+    proposedAt: new Date('2026-11-06T01:00:00.000Z'), // 8:00 PM EST
     ...over,
   });
 
@@ -359,6 +359,24 @@ describe('respondToReschedule', () => {
   it('refuses a proposed time that has already passed', async () => {
     mocks.queue.push([request()], [match()], [option({ proposedAt: new Date(NOW.getTime() - HOUR) })]);
     expect((await respondToReschedule(accept)).error).toMatch(/already passed/);
+  });
+
+  it('refuses a stored 7:00 PM ET time, telling the opponent to counter or decline', async () => {
+    const stored = option({ proposedAt: new Date('2026-11-13T00:00:00.000Z') });
+    mocks.queue.push([request()], [match()], [stored]);
+    const result = await respondToReschedule(accept);
+    expect(result).toEqual({ success: false, error: outdatedTimeMessage(false) });
+    expect(result.error).toMatch(/Suggest other times or decline/);
+    expect(mocks.updated).toEqual([]);
+  });
+
+  it('refuses a stored 7:00 PM ET counter-offer, telling the requester to cancel or decline', async () => {
+    const stored = option({ proposedAt: new Date('2026-11-13T00:00:00.000Z'), proposedBy: 'opponent' });
+    mocks.queue.push([request({ status: 'pending_requester' })], [match()], [stored]);
+    const result = await respondToReschedule({ ...accept, schoolId: 'school-a' });
+    expect(result).toEqual({ success: false, error: outdatedTimeMessage(true) });
+    expect(result.error).toMatch(/Cancel this request/);
+    expect(mocks.updated).toEqual([]);
   });
 
   it('moves the match to the accepted time and approves the request in one step, with no staff step', async () => {
@@ -416,9 +434,9 @@ describe('counterReschedule', () => {
   const counter = {
     requestId: 'req-1',
     schoolId: 'school-b',
-    proposedTimes: ['2026-11-14T19:00', '2026-11-15T19:00'],
+    proposedTimes: ['2026-11-14T20:00', '2026-11-15T20:00'],
   };
-  const offered = [{ proposedAt: new Date('2026-11-13T00:00:00.000Z') }, { proposedAt: new Date('2026-11-14T00:00:00.000Z') }];
+  const offered = [{ proposedAt: new Date('2026-11-13T01:00:00.000Z') }, { proposedAt: new Date('2026-11-14T01:00:00.000Z') }];
 
   it('refuses the requesting school, a request not waiting on the opponent, and a changed match', async () => {
     mocks.queue.push([request()], [match()]);
@@ -439,19 +457,19 @@ describe('counterReschedule', () => {
 
   it('applies the same time rules as a request', async () => {
     mocks.queue.push([request()], [match()]);
-    expect((await counterReschedule({ ...counter, proposedTimes: ['2026-11-14T19:00'] })).error).toMatch(/at least 2/);
+    expect((await counterReschedule({ ...counter, proposedTimes: ['2026-11-14T20:00'] })).error).toMatch(/at least 2/);
     mocks.queue.push([request()], [match()]);
-    const duplicate = await counterReschedule({ ...counter, proposedTimes: ['2026-11-14T19:00', '2026-11-14T19:00'] });
+    const duplicate = await counterReschedule({ ...counter, proposedTimes: ['2026-11-14T20:00', '2026-11-14T20:00'] });
     expect(duplicate.error).toMatch(/one hour apart/);
     mocks.queue.push([request()], [match()]);
-    const notSevenPm = await counterReschedule({ ...counter, proposedTimes: ['2026-11-14T19:00', '2026-11-15T20:00'] });
-    expect(notSevenPm.error).toMatch(/7:00 PM ET/);
+    const notEightPm = await counterReschedule({ ...counter, proposedTimes: ['2026-11-14T20:00', '2026-11-15T19:00'] });
+    expect(notEightPm.error).toMatch(/8:00 PM ET/);
   });
 
   it('tells the opponent to accept a time the requester already offered', async () => {
-    // 19:00 ET on 12 Nov is 00:00 UTC on 13 Nov, which the requester already proposed.
+    // 20:00 ET on 12 Nov is 01:00 UTC on 13 Nov, which the requester already proposed.
     mocks.queue.push([request()], [match()], offered);
-    const result = await counterReschedule({ ...counter, proposedTimes: ['2026-11-12T19:00', '2026-11-15T19:00'] });
+    const result = await counterReschedule({ ...counter, proposedTimes: ['2026-11-12T20:00', '2026-11-15T20:00'] });
     expect(result.error).toMatch(/already proposed/);
     expect(mocks.inserted).toEqual([]);
   });
@@ -479,7 +497,7 @@ describe('answering a counter-offer', () => {
     id: 'opt-9',
     requestId: 'req-1',
     proposedBy: 'opponent',
-    proposedAt: new Date(NOW.getTime() + 12 * 24 * HOUR),
+    proposedAt: new Date('2026-11-07T01:00:00.000Z'), // 8:00 PM EST
     ...over,
   });
 
@@ -528,7 +546,7 @@ describe('which side’s times a school may pick (the SQL conditions the actions
   const option = (over: Record<string, unknown> = {}) => ({
     id: 'opt-1',
     requestId: 'req-1',
-    proposedAt: new Date(NOW.getTime() + 11 * 24 * HOUR),
+    proposedAt: new Date('2026-11-06T01:00:00.000Z'), // 8:00 PM EST
     ...over,
   });
   const proposers = () => mocks.wheres.flatMap(mocks.paramValues).filter((v) => v === 'requester' || v === 'opponent');
