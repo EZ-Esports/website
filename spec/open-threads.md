@@ -73,7 +73,7 @@ Still true after the PR #218 follow-ups ([spec-013](spec-013-staff-portal-ui-ove
 
 ## Dependency drift
 
-- `eslint-config-next` is pinned at `16.1.0` in `package.json` while `next` is `^16.3.8`. Lint passes, but the two should be aligned in a separate dependency pass (left untouched in the Dependabot #71 security bump to keep the diff minimal).
+- `eslint-config-next` is pinned at `16.1.0` in `package.json` while `next` is `^16.5.2`. Lint passes, but the two should be aligned in a separate dependency pass (left untouched in the Dependabot #71 security bump to keep the diff minimal).
 
 ## Gallery thumbnail rollout (spec-014)
 
