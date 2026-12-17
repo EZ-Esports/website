@@ -2,7 +2,7 @@
 
 - **Spec ID:** spec-068
 - **Title:** Marketing header: drop Get Involved, "Apply to Play" CTA, Support EZE tab
-- **Status:** Implemented on branch `feat/nav-rework`, not merged. No migration
+- **Status:** Merged (PR #357). No migration
 - **Date:** 2026-12-15
 - **Scope:** `app/components/layout/Header.tsx`, `app/components/layout/Navigation.tsx` (desktop and mobile drawer), the `/careers` page title.
 
