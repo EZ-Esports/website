@@ -34,5 +34,5 @@ Still using the old wording: the footer links ("Apply", "Sponsors"), the `/spons
 
 ## Follow-up: Pink Tabs and CTA Outline (16 Dec, not yet merged)
 
-- Tab label, chevron and underline turn the `accent` pink on hover and keyboard focus, and stay pink while the tab is selected (menu open, or current section or page), on desktop and in the mobile drawer. This replaces "the current section is no longer accent-coloured" above. Dropdown items are unchanged.
+- Tab label, chevron and underline turn the `accent` pink on hover and keyboard focus, and stay pink while the tab is selected (menu open, or current section or page), on desktop and in the mobile drawer. This replaces "the current section is no longer accent-coloured" above. Dropdown items turn the same pink on hover and keyboard focus, and the current page's item stays pink.
 - Clicking "Apply to Play" drew a white rectangular outline: `ui/Button`'s `focus:ring-2 focus:ring-offset-2` applies to mouse focus too, and `focus:outline-none` does not cancel a box-shadow ring. `CutCTA` now zeroes the ring when focus is not `:focus-visible`, so every CutCTA loses it on click and keeps it for keyboard users. Pressing a key after a click shows it again, as standard browser focus behaviour. `ui/Button` is unchanged.

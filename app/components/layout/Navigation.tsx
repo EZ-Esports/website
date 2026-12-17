@@ -161,8 +161,8 @@ export default function Navigation({ onNavigate }: NavigationProps) {
                           <MenuItem
                             href={subItem.href}
                             textValue={subItem.label}
-                            className={`group flex items-center justify-between gap-3 px-3 py-2 min-h-[44px] text-[15px] font-black tracking-wide text-white rounded-md outline-none cursor-pointer transition-colors data-[focused]:bg-white/10 data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-accent ${
-                              isSubActive ? 'bg-accent/10' : ''
+                            className={`group flex items-center justify-between gap-3 px-3 py-2 min-h-[44px] text-[15px] font-black tracking-wide rounded-md outline-none cursor-pointer transition-colors data-[focused]:bg-white/10 data-[focused]:text-accent data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-accent ${
+                              isSubActive ? 'bg-accent/10 text-accent' : 'text-white'
                             }`}
                             onAction={handleLinkClick}
                           >
