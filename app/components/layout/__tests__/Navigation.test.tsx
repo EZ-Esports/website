@@ -66,6 +66,26 @@ describe('Navigation', () => {
     expect(supportTab()).toHaveAttribute('aria-current', 'page');
   });
 
+  it('turns a tab pink on hover and keyboard focus, and keeps it pink while selected', async () => {
+    render(<Navigation />);
+    const about = screen.getByRole('button', { name: 'About' });
+    for (const tab of [about, supportTab()]) {
+      expect(tab).toHaveClass('text-white', 'hover:text-accent', 'focus-visible:text-accent');
+    }
+
+    await userEvent.click(about);
+    expect(about).toHaveClass('text-accent');
+    expect(about).not.toHaveClass('text-white');
+  });
+
+  it('keeps the current section tab pink', () => {
+    route.pathname = '/sponsors';
+    render(<Navigation />);
+    expect(supportTab()).toHaveClass('text-accent');
+    expect(supportTab()).not.toHaveClass('text-white');
+    expect(screen.getByRole('button', { name: 'About' })).toHaveClass('text-white');
+  });
+
   it('calls onNavigate when the Support EZE link is pressed, so the mobile drawer closes', async () => {
     const onNavigate = vi.fn();
     render(<Navigation onNavigate={onNavigate} />);

@@ -103,7 +103,7 @@ Every `spec-00x` document must follow this structure:
 | [`spec-065`](spec-065-dev-reinvite-revoked-staff.md) | Dev Can Re-invite Revoked Staff; Ops Role Rename | branch `feat/staff-invite-dev-access` (unmerged) | 2026-11-21 | Implemented, unmerged; no migration | `canReinviteRevokedStaff` (Owner or Dev) lets `inviteStaff` clear a revocation tombstone; "Ops" is only a `roles` row name, renamed in the admin UI. |
 | [`spec-066`](spec-066-terms-of-service-rewrite.md) | Terms of Service Rewrite | branch `feat/tos-rewrite` (unmerged) | 2026-11-25 | Implemented, unmerged; no migration | Replaces `/terms` with the 11-section Terms effective 25 Nov 2026 (no arbitration or liability cap; new sections 9-11). |
 | [`spec-067`](spec-067-jv-subs-in-varsity-results.md) | JV Subs in Varsity Match Results | PR #355 | 2026-12-04 | Merged 2026-12-05; no migration | The match result upload also accepts a school's JV players (same game and season) on its side of a Varsity match. One-directional; rosters unchanged. |
-| [`spec-068`](spec-068-nav-bar-rework.md) | Landing Nav Bar Rework | branch `feat/nav-rework` (unmerged) | 2026-12-15 | Implemented, unmerged; no migration | Removes the Get Involved menu, renames the header CTA to "Apply to Play", moves Careers into About, and makes "Support EZE" a top-level link to `/sponsors`. |
+| [`spec-068`](spec-068-nav-bar-rework.md) | Landing Nav Bar Rework | PR #357 | 2026-12-15 | Merged; no migration | Removes the Get Involved menu, renames the header CTA to "Apply to Play", moves Careers into About, and makes "Support EZE" a top-level link to `/sponsors`. |
 
 ---
 

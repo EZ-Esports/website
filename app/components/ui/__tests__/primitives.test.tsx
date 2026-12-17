@@ -2,6 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect } from 'vitest';
 import Button from '@/app/components/ui/Button';
+import CutCTA from '@/app/components/ui/CutCTA';
 import { Field } from '@/app/components/ui/form';
 import { hasHeroRoute, HERO_ROUTES } from '@/app/lib/constants';
 
@@ -26,6 +27,15 @@ describe('UI Primitives and Architectural Refactors (Issue #158)', () => {
       const html = renderToStaticMarkup(<Button type="submit">Submit Form</Button>);
       expect(html).toContain('<button');
       expect(html).toContain('type="submit"');
+    });
+  });
+
+  describe('CutCTA focus ring', () => {
+    it('drops the ring for mouse focus and keeps it for keyboard focus', () => {
+      const html = renderToStaticMarkup(<CutCTA href="/apply">Apply</CutCTA>);
+      expect(html).toContain('focus:ring-2');
+      expect(html).toContain('focus:not-focus-visible:ring-0');
+      expect(html).toContain('focus:not-focus-visible:ring-offset-0');
     });
   });
 
