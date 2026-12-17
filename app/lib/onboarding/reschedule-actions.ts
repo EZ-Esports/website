@@ -15,6 +15,8 @@ import {
   canOpponentRespond,
   canRequesterRespond,
   isLateRequest,
+  isMatchStartTime,
+  outdatedTimeMessage,
   validateProposedTimes,
   type RescheduleStatus,
 } from '@/app/lib/reschedule-rules';
@@ -293,6 +295,10 @@ async function respondToRescheduleImpl(
   if (!option) return { success: false, error: 'That time is not part of this request.' };
   if (option.proposedAt.getTime() <= now.getTime()) {
     return { success: false, error: 'That time has already passed. Choose another or decline.' };
+  }
+  // Options stored before the start time changed stay on open requests.
+  if (!isMatchStartTime(option.proposedAt)) {
+    return { success: false, error: outdatedTimeMessage(answeringCounter) };
   }
 
   // The move and the close are one transaction. The match only moves from the exact state the

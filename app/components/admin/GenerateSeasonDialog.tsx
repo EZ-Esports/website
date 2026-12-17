@@ -15,6 +15,7 @@ import { cx } from '@/app/lib/cx';
 import { formatNY } from '@/app/lib/dates';
 import { allowedRosterDivisions } from '@/app/lib/school-roster-view';
 import { REGULAR_SEASON_MATCHES, isValidYmd, validateParticipantCount } from '@/app/lib/season-schedule';
+import { MATCH_START_TIME_LABEL } from '@/app/lib/reschedule-rules';
 
 interface GameOption {
   id: string;
@@ -202,7 +203,7 @@ export default function GenerateSeasonDialog({ isOpen, onOpenChange, games, seas
                   <div className="min-w-0">
                     <Heading className="text-base font-semibold text-foreground">Generate season</Heading>
                     <p className="mt-0.5 text-sm text-foreground-secondary">
-                      Every school plays {matchCount || REGULAR_SEASON_MATCHES} different opponents, one match a week at 7:00 PM ET.
+                      Every school plays {matchCount || REGULAR_SEASON_MATCHES} different opponents, one match a week at {MATCH_START_TIME_LABEL}.
                     </p>
                   </div>
                   <button type="button" onClick={close} aria-label="Close" className={iconBtnSm}>

@@ -104,6 +104,7 @@ Every `spec-00x` document must follow this structure:
 | [`spec-066`](spec-066-terms-of-service-rewrite.md) | Terms of Service Rewrite | branch `feat/tos-rewrite` (unmerged) | 2026-11-25 | Implemented, unmerged; no migration | Replaces `/terms` with the 11-section Terms effective 25 Nov 2026 (no arbitration or liability cap; new sections 9-11). |
 | [`spec-067`](spec-067-jv-subs-in-varsity-results.md) | JV Subs in Varsity Match Results | PR #355 | 2026-12-04 | Merged 2026-12-05; no migration | The match result upload also accepts a school's JV players (same game and season) on its side of a Varsity match. One-directional; rosters unchanged. |
 | [`spec-068`](spec-068-nav-bar-rework.md) | Landing Nav Bar Rework | PR #357 | 2026-12-15 | Merged; no migration | Removes the Get Involved menu, renames the header CTA to "Apply to Play", moves Careers into About, and makes "Support EZE" a top-level link to `/sponsors`. |
+| [`spec-069`](spec-069-reschedule-start-8pm.md) | Matches Start at 8:00 PM ET | unmerged | 2026-12-16 | Implemented, unmerged; no migration | Season generation, reschedule proposals and counter-offers use 8:00 PM ET (was 7:00 PM). Stored 7:00 PM options can no longer be accepted. Existing match rows are unchanged. Amends spec-039 and spec-046. |
 
 ---
 

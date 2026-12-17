@@ -14,8 +14,13 @@ export const LATE_REQUEST_WINDOW_MS = 72 * 60 * 60 * 1000;
 /** Proposed times must be at least this far apart so they are genuinely different options. */
 export const MIN_OPTION_GAP_MS = 60 * 60 * 1000;
 
-/** Every match starts at this Eastern wall-clock time, so a reschedule only changes the day. */
-export const PROPOSED_START_TIME_ET = '19:00';
+/**
+ * Every match starts at this Eastern wall-clock time: season generation schedules it, and a
+ * reschedule proposal is just a day.
+ */
+export const MATCH_START_TIME_ET = '20:00';
+/** `MATCH_START_TIME_ET` as shown to people. */
+export const MATCH_START_TIME_LABEL = '8:00 PM ET';
 
 export const MIN_PROPOSED_TIMES = 2;
 export const MAX_PROPOSED_TIMES = 5;
@@ -69,8 +74,8 @@ export function rescheduleAllowanceMessage(): string {
     : `Your school has already used its ${MAX_RESCHEDULE_REQUESTS_PER_SEASON} reschedules for this season.`;
 }
 
-/** True when `date` falls on PROPOSED_START_TIME_ET in America/New_York (EST or EDT). */
-export function isProposedStartTime(date: Date): boolean {
+/** True when `date` falls on MATCH_START_TIME_ET in America/New_York (EST or EDT). */
+export function isMatchStartTime(date: Date): boolean {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York',
     hour: '2-digit',
@@ -79,7 +84,19 @@ export function isProposedStartTime(date: Date): boolean {
   }).formatToParts(date);
   const hour = parts.find((p) => p.type === 'hour')?.value;
   const minute = parts.find((p) => p.type === 'minute')?.value;
-  return `${hour}:${minute}` === PROPOSED_START_TIME_ET;
+  return `${hour}:${minute}` === MATCH_START_TIME_ET;
+}
+
+/**
+ * Why a stored time that is not at the start time (offered when matches started earlier) cannot be
+ * accepted, and what the side being asked can do instead. `answeringCounter` is the requester
+ * answering a counter-offer; cancelling does not count against its allowance, declining does.
+ */
+export function outdatedTimeMessage(answeringCounter: boolean): string {
+  const next = answeringCounter
+    ? 'Cancel this request and send new dates (cancelling does not use up your reschedule), or decline.'
+    : 'Suggest other times or decline.';
+  return `Matches now start at ${MATCH_START_TIME_LABEL}, so a time at any other hour can no longer be accepted. ${next}`;
 }
 
 /** True when `now` is closer than 72 hours to the match's current start (equal is on time). */
@@ -109,8 +126,8 @@ export function validateProposedTimes(
   if (times.some((t) => t.getUTCFullYear() > 9999)) {
     return 'Proposed dates must use a four-digit year.';
   }
-  if (times.some((t) => !isProposedStartTime(t))) {
-    return 'Every proposed match starts at 7:00 PM ET.';
+  if (times.some((t) => !isMatchStartTime(t))) {
+    return `Every proposed match starts at ${MATCH_START_TIME_LABEL}.`;
   }
   if (times.some((t) => t.getTime() <= now.getTime())) {
     return 'Proposed times must be in the future.';

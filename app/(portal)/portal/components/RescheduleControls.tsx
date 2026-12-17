@@ -9,12 +9,15 @@ import {
   MAX_PROPOSED_TIMES,
   MAX_REASON_LENGTH,
   MIN_PROPOSED_TIMES,
-  PROPOSED_START_TIME_ET,
+  MATCH_START_TIME_ET,
+  MATCH_START_TIME_LABEL,
   canCancelRequest,
   canOpponentRespond,
   canRequesterRespond,
   isLateRequest,
+  isMatchStartTime,
   isOpenStatus,
+  outdatedTimeMessage,
   rescheduleStatusLabel,
   validateProposedTimes,
   type RescheduleOptionItem,
@@ -48,6 +51,7 @@ const INPUT =
   'w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm bg-zinc-950 border border-zinc-800 rounded-lg text-white focus:outline-none focus:ring-1 focus:ring-[#f4cccc]';
 const MODAL_CLASS =
   'w-full max-w-md rounded-2xl bg-zinc-900 border border-zinc-800 p-4 sm:p-6 max-h-[calc(100dvh-2rem)] overflow-y-auto shadow-2xl';
+const DANGER_BUTTON = `${BUTTON} text-rose-300 border border-rose-800/60 hover:bg-rose-950/40`;
 const LATE_NOTICE = 'p-3 text-xs text-amber-300 bg-amber-950/30 border border-amber-800/40 rounded-lg';
 
 function when(iso: string): string {
@@ -71,6 +75,13 @@ function resolvedLabel(request: RescheduleRequestItem, match: SchoolMatchItem, i
       return rescheduleStatusLabel(request.status);
   }
 }
+
+/** A stored time the server would refuse to accept (see `outdatedTimeMessage`). */
+function isOutdated(option: RescheduleOptionItem): boolean {
+  return !isMatchStartTime(new Date(option.proposedAt));
+}
+
+const UNAVAILABLE = <span className="text-[10px] font-bold text-amber-300">No longer available</span>;
 
 function ErrorNotice({ message }: { message: string | null }) {
   if (!message) return null;
@@ -108,12 +119,12 @@ function useRescheduleAction(onDone?: () => void) {
   return { pending, error, setError, run };
 }
 
-/** A proposal is a day: every match starts at 7:00 PM ET, so that time is added before parsing. */
+/** A proposal is a day: rescheduled matches start at a fixed time, so it is added before parsing. */
 function toProposedTime(day: string): string {
-  return day ? `${day}T${PROPOSED_START_TIME_ET}` : '';
+  return day ? `${day}T${MATCH_START_TIME_ET}` : '';
 }
 
-/** The 2 to 5 day pickers (every match starts at 7:00 PM ET) shared by a request and a counter-offer. */
+/** The 2 to 5 day pickers shared by a request and a counter-offer. */
 function ProposedTimesFields({
   times,
   setTimes,
@@ -125,7 +136,7 @@ function ProposedTimesFields({
 }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-xs font-semibold text-zinc-300">Proposed dates (matches start at 7:00 PM ET)</legend>
+      <legend className="text-xs font-semibold text-zinc-300">Proposed dates (matches start at {MATCH_START_TIME_LABEL})</legend>
       <p className="text-[11px] text-zinc-500">{hint}</p>
       {times.map((value, index) => (
         <div key={index} className="flex items-center gap-2">
@@ -256,6 +267,8 @@ function RespondDialog({ match, schoolId }: { match: SchoolMatchItem; schoolId: 
   const answeringCounter = canRequesterRespond(request.status);
   const proposer: RescheduleProposer = answeringCounter ? 'opponent' : 'requester';
   const choices = request.options.filter((o) => o.proposedBy === proposer);
+  const hasOutdated = choices.some(isOutdated);
+  const canAccept = choices.some((o) => !isOutdated(o));
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'pick' | 'counter'>('pick');
   const [optionId, setOptionId] = useState('');
@@ -328,7 +341,7 @@ function RespondDialog({ match, schoolId }: { match: SchoolMatchItem; schoolId: 
                   {choices.map((option) => (
                     <label
                       key={option.id}
-                      className="flex min-h-[44px] items-center gap-2 rounded-lg border border-zinc-800 px-3 text-sm text-zinc-200 cursor-pointer"
+                      className="flex min-h-[44px] items-center gap-2 rounded-lg border border-zinc-800 px-3 text-sm text-zinc-200 cursor-pointer has-[:disabled]:cursor-default has-[:disabled]:text-zinc-500"
                     >
                       <input
                         type="radio"
@@ -336,15 +349,20 @@ function RespondDialog({ match, schoolId }: { match: SchoolMatchItem; schoolId: 
                         value={option.id}
                         checked={optionId === option.id}
                         onChange={() => setOptionId(option.id)}
+                        disabled={isOutdated(option)}
                       />
                       {when(option.proposedAt)}
+                      {isOutdated(option) && <span className="ml-auto">{UNAVAILABLE}</span>}
                     </label>
                   ))}
                 </fieldset>
-                <p className="text-[11px] text-zinc-500">
-                  Once you accept, the match moves to that time right away, and neither school can go back
-                  to the original time after that.
-                </p>
+                {hasOutdated && <p className={LATE_NOTICE}>{outdatedTimeMessage(answeringCounter)}</p>}
+                {canAccept && (
+                  <p className="text-[11px] text-zinc-500">
+                    Once you accept, the match moves to that time right away, and neither school can go back
+                    to the original time after that.
+                  </p>
+                )}
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button
                     isDisabled={pending}
@@ -367,15 +385,26 @@ function RespondDialog({ match, schoolId }: { match: SchoolMatchItem; schoolId: 
                       Suggest other times
                     </Button>
                   )}
-                  <Button
-                    isDisabled={pending || !optionId}
-                    onPress={() =>
-                      run(() => respondToReschedule({ requestId: request.id, schoolId, accept: true, optionId }))
-                    }
-                    className={`${PRIMARY_BUTTON} data-[disabled]:opacity-50`}
-                  >
-                    {pending ? 'Saving…' : 'Accept this time'}
-                  </Button>
+                  {answeringCounter && hasOutdated && (
+                    <Button
+                      isDisabled={pending}
+                      onPress={() => run(() => cancelReschedule({ requestId: request.id, schoolId }))}
+                      className={`${DANGER_BUTTON} data-[disabled]:opacity-50`}
+                    >
+                      Cancel request
+                    </Button>
+                  )}
+                  {canAccept && (
+                    <Button
+                      isDisabled={pending || !optionId}
+                      onPress={() =>
+                        run(() => respondToReschedule({ requestId: request.id, schoolId, accept: true, optionId }))
+                      }
+                      className={`${PRIMARY_BUTTON} data-[disabled]:opacity-50`}
+                    >
+                      {pending ? 'Saving…' : 'Accept this time'}
+                    </Button>
+                  )}
                 </div>
               </>
             ) : (
@@ -408,7 +437,18 @@ function RespondDialog({ match, schoolId }: { match: SchoolMatchItem; schoolId: 
   );
 }
 
-function OptionList({ title, options, acceptedId }: { title: string; options: RescheduleOptionItem[]; acceptedId: string | null }) {
+function OptionList({
+  title,
+  options,
+  acceptedId,
+  awaitingAnswer,
+}: {
+  title: string;
+  options: RescheduleOptionItem[];
+  acceptedId: string | null;
+  /** These are the times the other school is being asked to pick from. */
+  awaitingAnswer: boolean;
+}) {
   if (options.length === 0) return null;
   return (
     <div className="space-y-1.5">
@@ -421,6 +461,7 @@ function OptionList({ title, options, acceptedId }: { title: string; options: Re
           >
             {when(option.proposedAt)}
             {option.id === acceptedId && <span className="text-[10px] font-bold text-emerald-400">Agreed</span>}
+            {awaitingAnswer && isOutdated(option) && UNAVAILABLE}
           </li>
         ))}
       </ul>
@@ -448,6 +489,13 @@ function ViewDialog({
   const iAmRequester = request.requestedBySchoolId === schoolId;
   const requesterOptions = request.options.filter((o) => o.proposedBy === 'requester');
   const counterOptions = request.options.filter((o) => o.proposedBy === 'opponent');
+  const awaited =
+    request.status === 'pending_opponent'
+      ? requesterOptions
+      : request.status === 'pending_requester'
+        ? counterOptions
+        : [];
+  const noneAcceptable = awaited.length > 0 && awaited.every(isOutdated);
 
   const statusLine =
     request.status === 'pending_opponent'
@@ -491,12 +539,23 @@ function ViewDialog({
               title={iAmRequester ? 'You proposed (ET)' : `${request.requestedBySchoolName} proposed (ET)`}
               options={requesterOptions}
               acceptedId={request.acceptedOptionId}
+              awaitingAnswer={awaited === requesterOptions}
             />
             <OptionList
               title={iAmRequester ? `${match.opponentName} suggested (ET)` : 'You suggested (ET)'}
               options={counterOptions}
               acceptedId={request.acceptedOptionId}
+              awaitingAnswer={awaited === counterOptions}
             />
+            {noneAcceptable && (
+              <p className={LATE_NOTICE}>
+                Matches now start at {MATCH_START_TIME_LABEL}, so these times can no longer be accepted.
+                {canCancel &&
+                  (iAmRequester
+                    ? ' Cancel this request to send new dates. Cancelling does not use up your reschedule.'
+                    : ' You can cancel this request.')}
+              </p>
+            )}
             <ErrorNotice message={error} />
             <div className="flex flex-wrap justify-end gap-2">
               <Button onPress={() => setOpen(false)} className={QUIET_BUTTON}>
@@ -506,7 +565,7 @@ function ViewDialog({
                 <Button
                   isDisabled={pending}
                   onPress={() => run(() => cancelReschedule({ requestId: request.id, schoolId }))}
-                  className={`${BUTTON} text-rose-300 border border-rose-800/60 hover:bg-rose-950/40 data-[disabled]:opacity-50`}
+                  className={`${DANGER_BUTTON} data-[disabled]:opacity-50`}
                 >
                   {pending ? 'Cancelling…' : 'Cancel request'}
                 </Button>

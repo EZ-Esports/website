@@ -104,3 +104,53 @@ describe('RescheduleCell cancel', () => {
     await waitFor(() => expect(actions.cancelReschedule).toHaveBeenCalledWith({ requestId: 'req-1', schoolId: 'school-a' }));
   });
 });
+
+describe('RescheduleCell and times stored at the old 7:00 PM start', () => {
+  const SEVEN_PM = '2026-11-13T00:00:00.000Z';
+  const EIGHT_PM = '2026-11-13T01:00:00.000Z';
+  const open = (status: 'pending_opponent' | 'pending_requester', proposedAt: string) =>
+    match({
+      reschedule: {
+        id: 'req-1',
+        status,
+        requestedBySchoolId: status === 'pending_opponent' ? 'school-b' : 'school-a',
+        requestedBySchoolName: 'Other High',
+        reason: 'Exam',
+        isLate: false,
+        acceptedOptionId: null,
+        staffNote: null,
+        options: [{ id: 'opt-1', proposedAt, proposedBy: status === 'pending_opponent' ? 'requester' : 'opponent' }],
+      } as never,
+    });
+  const respond = async (item: SchoolMatchItem) => {
+    const user = userEvent.setup();
+    renderCell(false, item);
+    await user.click(screen.getByRole('button', { name: 'Respond' }));
+    await screen.findByRole('dialog');
+    return user;
+  };
+
+  it('offers the opponent decline and counter, not accept', async () => {
+    await respond(open('pending_opponent', SEVEN_PM));
+    expect((screen.getByRole('radio') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Accept this time' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Decline' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Suggest other times' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancel request' })).toBeNull();
+  });
+
+  it('lets the requester cancel a stale counter-offer from the respond dialog', async () => {
+    actions.cancelReschedule.mockResolvedValue({ success: true });
+    const user = await respond(open('pending_requester', SEVEN_PM));
+    expect(screen.queryByRole('button', { name: 'Accept this time' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cancel request' }));
+    await waitFor(() => expect(actions.cancelReschedule).toHaveBeenCalledWith({ requestId: 'req-1', schoolId: 'school-a' }));
+  });
+
+  it('leaves an 8:00 PM time acceptable', async () => {
+    await respond(open('pending_opponent', EIGHT_PM));
+    expect((screen.getByRole('radio') as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByRole('button', { name: 'Accept this time' })).toBeTruthy();
+    expect(screen.queryByText('No longer available')).toBeNull();
+  });
+});
