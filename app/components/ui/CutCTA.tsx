@@ -66,6 +66,9 @@ export default function CutCTA({
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       className={cx(
         'group relative inline-flex cursor-pointer focus:outline-none !bg-transparent !p-0 !border-0 active:scale-100',
+        // Button rings on :focus, which boxes the clipped shape on a mouse
+        // click. Keep that ring for keyboard focus only.
+        'focus:not-focus-visible:ring-0 focus:not-focus-visible:ring-offset-0',
         className,
       )}
     >

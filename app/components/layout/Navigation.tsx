@@ -56,10 +56,12 @@ export default function Navigation({ onNavigate }: NavigationProps) {
     return items.some(isSubItemActive);
   };
 
-  const getButtonClass = (isActive: boolean) =>
-    `group transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 rounded-md py-2.5 md:py-1 px-3 md:px-2 lg:px-3 flex items-center justify-between md:justify-start gap-1.5 w-full text-left whitespace-nowrap font-black tracking-wide text-white md:bg-transparent cursor-pointer text-[15px] min-h-[44px] ${
+  // Label, chevron and underline share the text colour: pink on hover and
+  // keyboard focus, and held while the tab is selected (open or current).
+  const getButtonClass = (isActive: boolean, isOpen = false) =>
+    `group transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 rounded-md py-2.5 md:py-1 px-3 md:px-2 lg:px-3 flex items-center justify-between md:justify-start gap-1.5 w-full text-left whitespace-nowrap font-black tracking-wide md:bg-transparent cursor-pointer text-[15px] min-h-[44px] ${
       isActive ? 'bg-accent/10' : 'bg-white/5'
-    }`;
+    } ${isActive || isOpen ? 'text-accent' : 'text-white hover:text-accent focus-visible:text-accent'}`;
 
   // Hover line: draws in from the left and retracts to the right. Stays drawn
   // on the current section and while its menu is open.
@@ -128,7 +130,7 @@ export default function Navigation({ onNavigate }: NavigationProps) {
               isOpen={isOpen}
               onOpenChange={(open) => setActiveDropdown(open ? item.id : null)}
             >
-              <AriaButton className={getButtonClass(isActive)}>
+              <AriaButton className={getButtonClass(isActive, isOpen)}>
                 <span className={getUnderlineClass(isActive || isOpen)}>{item.label}</span>
                 <svg
                   className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
