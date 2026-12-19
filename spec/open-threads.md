@@ -78,6 +78,9 @@ Still true after the PR #218 follow-ups ([spec-013](spec-013-staff-portal-ui-ove
 ## Gallery thumbnail rollout (spec-014)
 
 - Migration `0046_gallery_image_thumbnails` is **applied** in production; `npm run db:backfill:gallery-thumbnails` has only been dry-run (it then saw 3 own-folder rows; the extended backfill also covers 29 legacy root-key and 3 local-static live rows). Run it dry first, then `--apply`, then save any gallery row in `/admin/gallery` to refresh the Data Cache. Until then existing rows show full-size files (unoptimized). Not re-verified against production since.
+- **Thumbnail backfill for the 98 live gallery rows without one (left over from the Nov 2026 Instagram import) is still pending (Dec 2026, spec-070).** Supabase Storage returned HTTP 402 on 2026-12-18 (quota restriction), so it cannot run until that clears, and it needs the user's explicit approval before it runs against production. spec-070 only caps and pages the gallery and adds the `/admin/gallery` warning; the warning disappears once the count reaches zero.
+- **Egress follow-ups not started:** sponsor logos, leadership avatars and the handbook are unverified suspects; Supabase usage logs have not been inspected to confirm the split.
+- **The lightbox still loads full originals** (three are about 2 MB each). Grids and the marquee now bound how many load, but opening a photo downloads its original.
 - Sponsor logos and leadership avatars stay unoptimized without thumbnails; revisit only if they grow.
 - The other tsx db scripts that import `app/lib/db` (seed-gold, seed-leadership, backfill-leadership, seed-owner, storage-clean) likely hit the same `server-only` launch crash (incidents section 20); decide whether to add `--conditions=react-server` to them (only the gallery thumbnail backfill has it today).
 

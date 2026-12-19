@@ -10,8 +10,9 @@ import SubmitButton from '@/app/components/admin/SubmitButton';
 import DbErrorNotice from '@/app/components/admin/DbErrorNotice';
 import AddEntityForm from '@/app/components/admin/AddEntityForm';
 import PermissionDenied from '@/app/components/admin/PermissionDenied';
+import { countMissingThumbnails } from '@/app/lib/gallery-thumbnails';
 import { getStaffForAdminSection } from '@/app/lib/auth';
-import { AdminCount, AdminEmptyState, AdminPage, AdminPageHeader, AdminSection, RequiredMark } from '@/app/components/admin/AdminUI';
+import { AdminCount, AdminEmptyState, AdminNotice, AdminPage, AdminPageHeader, AdminSection, RequiredMark } from '@/app/components/admin/AdminUI';
 import { input, label as labelClass } from '@/app/components/admin/styles';
 
 async function getAllGalleryImages() {
@@ -51,6 +52,7 @@ export default async function GalleryAdminPage() {
   }
 
   const set1 = images;
+  const missingThumbnails = countMissingThumbnails(set1);
 
   return (
     <AdminPage>
@@ -60,6 +62,13 @@ export default async function GalleryAdminPage() {
       />
 
       {!dbConfigured && <DbErrorNotice />}
+
+      {missingThumbnails > 0 && (
+        <AdminNotice tone="warning" live="none">
+          {missingThumbnails} gallery {missingThumbnails === 1 ? 'photo has' : 'photos have'} no thumbnail, so grids load the full-size file.
+          An operator can run <code>npm run db:backfill:gallery-thumbnails</code> (a dry run unless told to apply).
+        </AdminNotice>
+      )}
 
       {/* Add Image Form */}
       <AdminSection id="add-image" title="Add a gallery image">

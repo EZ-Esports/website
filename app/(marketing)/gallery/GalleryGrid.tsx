@@ -6,6 +6,8 @@ import type { Image as ImageType } from '@/app/types';
 import Badge from '@/app/components/ui/Badge';
 import { GalleryThumbnail, GalleryLightboxImage } from '@/app/components/ui/GalleryImage';
 import { Overlay, Modal, Dialog } from '@/app/components/ui/overlay';
+import Button from '@/app/components/ui/Button';
+import { GALLERY_PAGE_SIZE, nextVisibleCount } from '@/app/lib/gallery-paging';
 import { usePrefersReducedMotion } from '@/app/lib/hooks/usePrefersReducedMotion';
 
 interface GalleryGridProps {
@@ -14,7 +16,24 @@ interface GalleryGridProps {
 
 export default function GalleryGrid({ items }: GalleryGridProps) {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
+  const [requestedCount, setRequestedCount] = useState(GALLERY_PAGE_SIZE);
+  const [firstNewIndex, setFirstNewIndex] = useState<number | null>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
+
+  // Clamped at render so a shorter `items` list never leaves the count past the end.
+  const visibleCount = Math.min(requestedCount, items.length);
+  const visibleItems = items.slice(0, visibleCount);
+
+  // The button unmounts once everything is shown, so keyboard focus moves to the first new card.
+  // A stable callback ref runs only when that card mounts, never when the lightbox re-renders the grid.
+  const focusOnMount = useCallback((el: HTMLButtonElement | null) => {
+    el?.focus();
+  }, []);
+
+  const loadMore = useCallback(() => {
+    setFirstNewIndex(visibleCount);
+    setRequestedCount(nextVisibleCount(visibleCount, items.length));
+  }, [visibleCount, items.length]);
 
   const closeLightbox = useCallback(() => setSelectedImageIndex(null), []);
 
@@ -39,9 +58,10 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
     <div>
       {/* Photo Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-        {items.map((item, index) => (
+        {visibleItems.map((item, index) => (
           <button
             key={item.id || index}
+            ref={index === firstNewIndex ? focusOnMount : undefined}
             type="button"
             onClick={() => setSelectedImageIndex(index)}
             aria-label={`View photo: ${item.alt}`}
@@ -70,6 +90,18 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
             </div>
           </button>
         ))}
+      </div>
+
+      {/* Paging: only the visible cards load their images */}
+      <div className="mt-8 flex flex-col items-center gap-3">
+        <p aria-live="polite" className="text-sm text-foreground-secondary">
+          Showing {visibleCount} of {items.length}
+        </p>
+        {visibleCount < items.length && (
+          <Button type="button" variant="outline" onClick={loadMore}>
+            Load more photos
+          </Button>
+        )}
       </div>
 
       {/* Lightbox Modal */}
