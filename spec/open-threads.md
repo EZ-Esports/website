@@ -135,6 +135,7 @@ Tracked on GitHub; listed here so a later agent knows they exist. Check `gh issu
 
 - Unverified in production: a real Supabase upload being read by pdf.js (public-bucket CORS) and the `?download=` filename behavior. On any pdf.js failure the page shows the bundled pages plus an Open PDF link.
 - The stored handbook is capped at 4 MB (Vercel body limit). Picks up to 50 MB are shrunk in the browser by recompressing large raster images; a PDF still over 4 MB after two passes (for example mostly vector or CMYK/indexed images, which are skipped) is refused with its size. A signed direct-to-storage upload would lift the cap. Compression was exercised in the dev server on the real file but no upload was made. No "remove PDF" button, only replace.
+- **Handbook egress ([spec-072](spec-072-handbook-egress.md)):** after merge, staff must re-upload the handbook once so its JPEG photos are recompressed (the live 1.54 MB file is unchanged until then); per-page loading already helps. Later option: extract text and links at upload time and store them, so search and Read as text would not need the full file. Unverified: the real Network behaviour of range reads on Supabase and the browser encoder's actual saving.
 - The bundled page images and text (`public/handbook/`, `app/lib/handbook-pages.ts`) are the 2026-27 edition and go stale each season. pdf.js standard-font/CMap data is not bundled.
 
 ## Schools roster view (spec-024)

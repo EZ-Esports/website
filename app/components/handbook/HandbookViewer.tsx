@@ -24,7 +24,7 @@ import {
   swipeDirection,
   type TextSegment,
 } from '@/app/lib/handbook-viewer';
-import type { LoadedHandbookPdf } from '@/app/lib/handbook-pdf';
+import type { HandbookPageDetails, LoadedHandbookPdf } from '@/app/lib/handbook-pdf';
 
 interface HandbookViewerProps {
   /** Public URL of the staff-uploaded PDF, or null to show the bundled pages. */
@@ -37,6 +37,9 @@ interface HandbookViewerProps {
 }
 
 type Source = 'loading' | 'pdf' | 'bundled';
+
+/** Progress of reading every page (needed by the text view and search; the page view reads pages one spread at a time). */
+type AllDetailsState = 'idle' | 'loading' | 'done' | 'error';
 
 const bundledPages: HandbookViewerPage[] = BUNDLED_HANDBOOK_PAGES.map((p) => ({
   text: p.text,
@@ -56,6 +59,9 @@ const ZOOM_MAX = 4;
 const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
 
 const VIEWER_BACKDROP = 'bg-[#e9e6e6]';
+
+/** Wait before the one automatic retry of a failed page read. */
+const DETAILS_RETRY_MS = 1500;
 
 /** Gutter between the two pages of a spread, in px. */
 const SPREAD_GAP = 2;
@@ -158,6 +164,11 @@ export default function HandbookViewer({ pdfUrl, downloadUrl, docsUrl, edition, 
   const [source, setSource] = useState<Source>(pdfUrl ? 'loading' : 'bundled');
   const [pdf, setPdf] = useState<LoadedHandbookPdf | null>(null);
   const [pdfFailed, setPdfFailed] = useState(false);
+  // True when the document was lost while reading (as opposed to never opening), for the wording of the notice.
+  const [pdfLost, setPdfLost] = useState(false);
+  // Links, text and shape per page index, filled in as pages are read; unread pages use the loader's provisional values.
+  const [details, setDetails] = useState<Record<number, HandbookPageDetails>>({});
+  const [allState, setAllState] = useState<AllDetailsState>('idle');
   const [current, setCurrent] = useState(0);
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [textMode, setTextMode] = useState(false);
@@ -174,36 +185,81 @@ export default function HandbookViewer({ pdfUrl, downloadUrl, docsUrl, edition, 
   const textRef = useRef<HTMLElement>(null);
   const touchRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const firstTextRender = useRef(true);
+  // The PDF currently owned by this component; late async results for any other (or after unmount) are dropped.
+  const pdfRef = useRef<LoadedHandbookPdf | null>(null);
+  const allRequestedFor = useRef<LoadedHandbookPdf | null>(null);
+  // Every page's details are already in state: a reopened document must not read the whole file again for them.
+  const allDone = useRef(false);
 
-  // Load the uploaded PDF in the browser; any failure falls back to the bundled pages.
+  // Load the uploaded PDF in the browser; any failure falls back to the bundled pages. A document that dies
+  // later (a range stayed unreadable, for instance a dropped connection) is reopened once, keeping the current
+  // page and every page's details already read; if that fails too, the bundled pages take over.
   useEffect(() => {
     if (!pdfUrl) return;
     let cancelled = false;
+    let reopened = false;
     let loaded: LoadedHandbookPdf | null = null;
-    import('@/app/lib/handbook-pdf')
-      .then((mod) => mod.loadHandbookPdf(pdfUrl))
-      .then((doc) => {
-        if (cancelled) {
-          doc.destroy();
-          return;
-        }
-        loaded = doc;
-        setPdf(doc);
-        setSource('pdf');
-      })
-      .catch((err) => {
-        console.error('Handbook PDF could not be loaded', err);
-        if (cancelled) return;
-        setPdfFailed(true);
-        setSource('bundled');
-      });
+    // Aborting stops the network requests of loads still in flight when this effect is cleaned up.
+    const controllers: AbortController[] = [];
+    setDetails({});
+    setAllState('idle');
+    allRequestedFor.current = null;
+    allDone.current = false;
+
+    const giveUp = (err: unknown, lost: boolean) => {
+      console.error('Handbook PDF could not be loaded', err);
+      if (cancelled) return;
+      loaded = null;
+      pdfRef.current = null;
+      setPdf(null);
+      setPdfLost(lost);
+      setPdfFailed(true);
+      setSource('bundled');
+    };
+
+    const open = () => {
+      const controller = new AbortController();
+      controllers.push(controller);
+      // Starting on a microtask lets React StrictMode's immediate mount/cleanup/mount cancel the first run
+      // before it downloads anything, so development does not open the file twice.
+      return Promise.resolve()
+        .then(() => (cancelled ? null : import('@/app/lib/handbook-pdf').then((mod) => mod.loadHandbookPdf(pdfUrl, { signal: controller.signal }))))
+        .then((doc) => {
+          if (!doc) return;
+          if (cancelled) {
+            doc.destroy();
+            return;
+          }
+          loaded = doc;
+          pdfRef.current = doc;
+          setPdf(doc);
+          setSource('pdf');
+          doc.onClosed((reason) => {
+            if (cancelled || pdfRef.current !== doc) return;
+            pdfRef.current = null; // late results from the dead document are dropped
+            if (reopened) {
+              giveUp(reason, true);
+              return;
+            }
+            reopened = true;
+            open().catch((err) => giveUp(err, true));
+          });
+        });
+    };
+    open().catch((err) => giveUp(err, false));
+
     return () => {
       cancelled = true;
+      controllers.forEach((c) => c.abort());
+      pdfRef.current = null;
       loaded?.destroy();
     };
   }, [pdfUrl]);
 
-  const pages = source === 'pdf' && pdf ? pdf.pages : bundledPages;
+  const pages = useMemo(
+    () => (source === 'pdf' && pdf ? pdf.pages.map((p, i) => (details[i] ? { ...p, ...details[i] } : p)) : bundledPages),
+    [source, pdf, details],
+  );
   const chapters: readonly HandbookChapter[] = source === 'pdf' && pdf ? pdf.chapters : BUNDLED_CHAPTERS;
   const narrow = windowWidth <= NARROW_MAX_WIDTH;
 
@@ -305,6 +361,72 @@ export default function HandbookViewer({ pdfUrl, downloadUrl, docsUrl, edition, 
   const start = spreadStart(current, pages.length, spread);
   const size = spreadSize(start, pages.length, spread);
   const shown = Array.from({ length: size }, (_, i) => start + i);
+
+  const mergeDetails = useCallback((owner: LoadedHandbookPdf, found: Record<number, HandbookPageDetails>) => {
+    if (pdfRef.current !== owner) return;
+    setDetails((prev) => {
+      const fresh = Object.keys(found).filter((k) => !(Number(k) in prev));
+      if (fresh.length === 0) return prev; // nothing new: no re-render
+      const next = { ...prev };
+      for (const k of fresh) next[Number(k)] = found[Number(k)];
+      return next;
+    });
+  }, []);
+
+  // Link boxes and text for the pages on screen are read when they are shown, not when the handbook opens:
+  // each read fetches only that page's part of the file.
+  useEffect(() => {
+    if (source !== 'pdf' || !pdf) return;
+    const owner = pdf;
+    let stale = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    // A failed read is retried once shortly after; past that the page simply has no link boxes. The loader
+    // forgets failed reads, so coming back to the spread later tries again.
+    const read = (i: number, attempt: number) => {
+      owner
+        .loadPageDetails(i)
+        .then((d) => mergeDetails(owner, { [i]: d }))
+        .catch((err) => {
+          console.error('Handbook page details could not be read', err);
+          if (attempt === 0 && !stale) timers.push(setTimeout(() => read(i, 1), DETAILS_RETRY_MS));
+        });
+    };
+    for (let i = start; i < start + size; i++) read(i, 0);
+    return () => {
+      stale = true;
+      timers.forEach(clearTimeout);
+    };
+  }, [source, pdf, start, size, mergeDetails]);
+
+  // The text view and search need every page's text, which means reading the whole file once.
+  const requestAllDetails = useCallback(() => {
+    const owner = pdfRef.current;
+    if (!owner || allDone.current || allRequestedFor.current === owner) return;
+    allRequestedFor.current = owner;
+    setAllState('loading');
+    owner
+      .loadAllPageDetails()
+      .then((all) => {
+        if (pdfRef.current !== owner) return;
+        mergeDetails(owner, Object.fromEntries(all.map((d, i) => [i, d])));
+        allDone.current = true;
+        setAllState('done');
+      })
+      .catch((err) => {
+        console.error('Handbook text could not be loaded', err);
+        if (pdfRef.current !== owner) return;
+        allRequestedFor.current = null; // lets Retry ask again
+        setAllState('error');
+      });
+  }, [mergeDetails]);
+
+  const needsAllDetails = source === 'pdf' && Boolean(pdf) && (textMode || submittedQuery.trim() !== '');
+  useEffect(() => {
+    if (needsAllDetails) requestAllDetails();
+  }, [needsAllDetails, pdf, requestAllDetails]);
+  const allPending = needsAllDetails && allState !== 'done' && allState !== 'error';
+  const allFailed = needsAllDetails && allState === 'error';
+  const searching = submittedQuery.trim() !== '';
 
   const go = useCallback(
     (index: number) => {
@@ -458,7 +580,9 @@ export default function HandbookViewer({ pdfUrl, downloadUrl, docsUrl, edition, 
 
       {pdfFailed && (
         <p role="status" className="mb-4 rounded-lg border border-line bg-surface-raised px-4 py-3 text-sm text-foreground-secondary print:hidden">
-          The PDF viewer could not load the uploaded handbook, so the bundled {edition} pages are shown.
+          {pdfLost
+            ? `The connection to the uploaded handbook was lost, so the bundled ${edition} pages are shown.`
+            : `The PDF viewer could not load the uploaded handbook, so the bundled ${edition} pages are shown.`}
           {pdfUrl && (
             <>
               {' '}
@@ -540,8 +664,17 @@ export default function HandbookViewer({ pdfUrl, downloadUrl, docsUrl, edition, 
             </button>
           </form>
           <div aria-live="polite" className="mt-3 text-xs leading-relaxed text-foreground-secondary">
-            {submittedQuery.trim() && hits.length === 0 && 'No matching pages.'}
-            {hits.map((hit) => (
+            {searching && allPending && 'Loading text…'}
+            {searching && allFailed && (
+              <p className="mb-1">
+                Some pages could not be loaded, so results may be incomplete.{' '}
+                <button type="button" onClick={requestAllDetails} className={linkClass}>
+                  Retry
+                </button>
+              </p>
+            )}
+            {!allPending && !allFailed && searching && hits.length === 0 && 'No matching pages.'}
+            {!allPending && hits.map((hit) => (
               <button
                 key={hit.page}
                 type="button"
@@ -617,7 +750,16 @@ export default function HandbookViewer({ pdfUrl, downloadUrl, docsUrl, edition, 
               aria-label="Student Handbook, text version"
               className="space-y-4 rounded-xl border border-line bg-surface-raised p-5 text-sm leading-relaxed text-foreground-secondary outline-none sm:p-8 sm:text-base"
             >
-              {textBlocks.map((block, i) => {
+              {allPending && <p role="status">Loading text…</p>}
+              {allFailed && (
+                <p role="alert">
+                  Some pages could not be loaded, so this text may be incomplete.{' '}
+                  <button type="button" onClick={requestAllDetails} className={linkClass}>
+                    Retry
+                  </button>
+                </p>
+              )}
+              {!allPending && textBlocks.map((block, i) => {
                 const links = pages[block.page]?.links ?? [];
                 if (block.type === 'heading') {
                   return (

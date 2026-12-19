@@ -107,6 +107,7 @@ Every `spec-00x` document must follow this structure:
 | [`spec-069`](spec-069-reschedule-start-8pm.md) | Matches Start at 8:00 PM ET | unmerged | 2026-12-16 | Implemented, unmerged; no migration | Season generation, reschedule proposals and counter-offers use 8:00 PM ET (was 7:00 PM). Stored 7:00 PM options can no longer be accepted. Existing match rows are unchanged. Amends spec-039 and spec-046. |
 | [`spec-070`](spec-070-gallery-egress-limits.md) | Gallery Egress Limits | PR #361 | 2026-12-18 | Merged; thumbnail backfill run 2026-12-18; no migration | Homepage marquee capped at 30 photos, `/gallery` shows 48 at a time with Load more, and `/admin/gallery` warns about rows with no thumbnail. Builds on spec-014. |
 | [`spec-071`](spec-071-display-image-shrink.md) | Shrink Display Images | PR #363 | 2026-12-18 | Merged; one-time shrink run 2026-12-18; no migration | Uploads for school logos, sponsor logos and leadership avatars are stored shrunk to 320/480/448 px in the same format; a one-time script shrank the existing 39 objects in place after a verified local backup (6.97 MB to 1.05 MB). Builds on spec-070. |
+| [`spec-072`](spec-072-handbook-egress.md) | Handbook Egress | - | 2026-12-18 | Implemented, unmerged; no migration | The handbook PDF opens with range requests and reads only the pages on screen (Read as text and search read all), and staff uploads get their JPEG photos recompressed in the browser (quality 70, 1100 px). Re-upload needed for compression to take effect. Builds on spec-021. |
 
 ---
 
