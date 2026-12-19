@@ -2,8 +2,8 @@
 
 - **Spec ID:** spec-072
 - **Title:** One reschedule request per school per season per league
-- **Status:** Implemented on branch `feat/reschedule-per-league`. No migration.
-- **PR / Commit:** pending
+- **Status:** Merged 2026-12-19 (PR #365). No migration.
+- **PR / Commit:** PR #365, commit `b64a64a`
 - **Date:** 2026-12-18
 - **Scope:** the rule constant, the request action's count, the portal lookups, the allowance banner and the request cell. Supersedes the limit in [spec-039](spec-039-one-reschedule-per-season.md); everything else in [spec-032](spec-032-match-reschedule-requests.md) and [spec-054](spec-054-reschedule-no-staff-approval.md) is unchanged.
 
