@@ -2,7 +2,8 @@
 
 - **Spec ID:** spec-074
 - **Title:** Group the footer links into labelled columns and add LinkedIn
-- **Status:** Implemented, not yet merged; no migration.
+- **Status:** Merged 2026-12-19 (PR #368). No migration.
+- **PR / Commit:** PR #368, commit `a705dbe`
 - **Date:** 2026-12-19
 - **Scope:** `app/components/layout/Footer.tsx`, `app/lib/constants.ts`, `app/components/ui/SocialLinks.tsx`, `app/types/index.ts`. Follows the nav tabs from [spec-068](spec-068-nav-bar-rework.md).
 
