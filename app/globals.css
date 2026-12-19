@@ -432,3 +432,41 @@ select:not([multiple]):not([size]) {
   from { opacity: 0.6; transform: translateX(8px); }
   to { opacity: 1; transform: translateX(0); }
 }
+
+/* Contact page motion (spec-075). Transform and opacity only, so nothing
+   shifts layout. Reduced motion switches every one of these off outright:
+   the global rule above only shortens durations, and the staggered delays
+   would otherwise keep content invisible for a moment. */
+@keyframes contact-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes contact-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* Not inherited, so a delay set on a section doesn't leak into nested animations. */
+@property --contact-delay {
+  syntax: '<time>';
+  inherits: false;
+  initial-value: 0ms;
+}
+/* The panel's pink top rule redraws left to right on each topic change. */
+.contact-draw {
+  transform-origin: left;
+  animation: contact-draw 450ms cubic-bezier(0.7, 0, 0.3, 1) backwards;
+  animation-delay: var(--contact-delay, 0ms);
+}
+/* Content rising in. Stagger by setting --contact-delay on the element: this
+   block is unlayered, so it beats a Tailwind animation-delay utility. */
+.contact-rise {
+  animation: contact-rise 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--contact-delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-draw,
+  .contact-rise {
+    animation: none !important;
+  }
+}

@@ -93,6 +93,7 @@ export default function Navigation({ onNavigate }: NavigationProps) {
       ],
     },
     { label: 'Support EZE', id: 'support', href: ROUTES.sponsors },
+    { label: 'Contact', id: 'contact', href: ROUTES.contact },
   ];
 
   return (
