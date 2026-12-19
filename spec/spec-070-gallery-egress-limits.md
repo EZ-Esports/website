@@ -9,8 +9,8 @@
 ## Context
 
 - The Supabase free-plan cached-egress quota was exceeded in December 2026. Supabase logs have not been inspected yet, so the gallery is the leading suspect, not a proven cause.
-- 582 gallery rows (of 631 active rows, 619 of them hosted on Supabase) were bulk-imported on 2026-11-11 without thumbnails, so grids fall back to the full original (`getThumbnailSrc`). Counted with read-only production queries on 2026-12-18; they average about 46 KB, three are about 2 MB.
-- `getCachedHomepageGallery` returned every active photo and the homepage passed all of them to `MediaGrid`, an auto-scrolling marquee of lazy images. Time on the page kept loading more files.
+- A script-driven Instagram import created about 582 gallery rows on 2026-11-11 directly in Storage and the database, bypassing `/api/upload`, so none got a thumbnail. The `instagram-event-filter` job soft-deleted 483 of them the next day. The live gallery is 133 photos (130 on Supabase, 3 repo-local); 98 of the Supabase photos still have no thumbnail, so grids fall back to the full original (`getThumbnailSrc`). Those originals total 26.3 MB, average 275 KB, and three are over 1 MB (largest about 2.1 MB). Counted with read-only production queries and HEAD requests on 2026-12-18.
+- `getCachedHomepageGallery` returned every live photo (133 at the time) and the homepage passed all of them to `MediaGrid`, an auto-scrolling marquee of lazy images. Time on the page kept loading more files.
 - `/gallery` rendered every card at once.
 
 ## Decisions

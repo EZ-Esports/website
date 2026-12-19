@@ -262,7 +262,7 @@ Running `vercel link --yes` in a checkout with no `.vercel/` folder did not find
 
 **Symptom.** The Supabase free-plan cached-egress quota was exceeded in December 2026.
 
-**Root cause (partly unverified).** Supabase usage logs have not been inspected, so the split by file is unknown. Measured with read-only production queries on 2026-12-18: 582 gallery rows were bulk-imported without thumbnails and serve full originals; the homepage marquee was fed every active photo and kept lazy-loading as it scrolled; `/gallery` rendered every card at once. Logos, avatars and the handbook are untested suspects.
+**Root cause (partly unverified).** Supabase usage logs have not been inspected, so the split by file is unknown. Measured with read-only production queries on 2026-12-18: 98 live gallery rows, left over from an Instagram import on 2026-11-11 (483 of its rows were soft-deleted the next day by `instagram-event-filter`), have no thumbnail and serve full originals (26.3 MB in total, 275 KB on average); the homepage marquee was fed every live photo (133) and kept lazy-loading as it scrolled; `/gallery` rendered every card at once. Logos, avatars and the handbook are untested suspects.
 
 **Fix.** Homepage capped at 30 photos, `/gallery` paged at 48, and an admin notice counts rows missing thumbnails. The backfill itself is deliberately not part of the fix; see open-threads.
 
