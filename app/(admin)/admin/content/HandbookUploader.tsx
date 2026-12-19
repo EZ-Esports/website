@@ -6,6 +6,7 @@ import { HiCheck } from 'react-icons/hi2';
 import { AdminSpinner } from '@/app/components/admin/AdminUI';
 import { input, saveBtn } from '@/app/components/admin/styles';
 import { checkHandbookFile, checkHandbookSelection, HANDBOOK_ACCEPT, HANDBOOK_MAX_BYTES } from '@/app/lib/handbook';
+import { formatBytes } from '@/app/lib/staff-resume';
 import { cx } from '@/app/lib/cx';
 import { saveHandbookPdf } from './actions';
 
@@ -27,6 +28,7 @@ export default function HandbookUploader({ currentUrl }: HandbookUploaderProps) 
   const [done, setDone] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sizeNote, setSizeNote] = useState<string | null>(null);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -41,12 +43,20 @@ export default function HandbookUploader({ currentUrl }: HandbookUploaderProps) 
     setBusy(true);
     setError(null);
     setStatus(null);
+    setSizeNote(null);
     try {
-      // Big exports are shrunk here, in the browser: the platform rejects large request bodies before the route runs.
+      // Photos are recompressed here, in the browser, for every file; big exports are also shrunk to fit,
+      // because the platform rejects large request bodies before the route runs.
       let upload = file;
-      if (file.size > HANDBOOK_MAX_BYTES) {
+      try {
         const { prepareHandbookFile } = await import('@/app/lib/handbook-compress-browser');
-        upload = (await prepareHandbookFile(file, setStatus)).file;
+        const prepared = await prepareHandbookFile(file, setStatus);
+        upload = prepared.file;
+        if (prepared.compressed) setSizeNote(`Photos recompressed: ${formatBytes(prepared.originalSize)} to ${formatBytes(prepared.file.size)}.`);
+      } catch (err) {
+        // Optimising is optional when the original already fits; only a file that cannot fit is an error.
+        if (file.size > HANDBOOK_MAX_BYTES) throw err;
+        console.error('Handbook PDF optimisation skipped', err);
       }
       const tooBig = checkHandbookFile(upload);
       if (tooBig) {
@@ -86,7 +96,7 @@ export default function HandbookUploader({ currentUrl }: HandbookUploaderProps) 
           Student Handbook PDF
         </h2>
         <p className="mt-0.5 text-xs text-foreground-secondary">
-          Export the handbook document as a PDF and upload it. PDFs up to 50 MB are shrunk automatically in your browser (images are recompressed; text and links are untouched), so the file the site stores is 4 MB or less. It replaces the previous file and appears on{' '}
+          Export the handbook document as a PDF and upload it. Photos are recompressed in your browser for faster loading (text and links are untouched), and the saved file is never larger than the one you picked. PDFs up to 50 MB are accepted and shrunk to fit the 4 MB limit. It replaces the previous file and appears on{' '}
           <span className="font-medium text-accent">the Student Handbook page</span> as a page viewer (with search, zoom and Download PDF).
           Until one is uploaded, that page shows the bundled 2026-27 pages.
         </p>
@@ -143,6 +153,7 @@ export default function HandbookUploader({ currentUrl }: HandbookUploaderProps) 
         {done && (
           <span role="status" className="admin-fade-in inline-flex items-center gap-1 text-xs font-medium text-success">
             <HiCheck aria-hidden className="h-4 w-4" /> Published!
+            {sizeNote && <span className="ml-1 font-normal text-foreground-secondary">{sizeNote}</span>}
           </span>
         )}
         {error && (
