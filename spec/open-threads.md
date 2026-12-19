@@ -81,7 +81,8 @@ Still true after the PR #218 follow-ups ([spec-013](spec-013-staff-portal-ui-ove
 - **Thumbnail backfill for the 98 live gallery rows: resolved 2026-12-18 ([spec-070](spec-070-gallery-egress-limits.md)).** Run with `--apply` after a scoped backup; 98 thumbnails written, none missing. Still to do by hand: save a gallery row in `/admin/gallery` so the Data Cache serves the thumbnails if that has not been done. After any future bulk import, check the `/admin/gallery` missing-thumbnail warning.
 - **Egress follow-ups not started:** sponsor logos, leadership avatars and the handbook are unverified suspects; Supabase usage logs have not been inspected to confirm the split.
 - **The lightbox still loads full originals** (three are about 2 MB each). Grids and the marquee now bound how many load, but opening a photo downloads its original.
-- Sponsor logos and leadership avatars stay unoptimized without thumbnails; revisit only if they grow.
+- Sponsor logos and leadership avatars stay unoptimized without thumbnails; revisit only if they grow. New uploads are shrunk to display size ([spec-071](spec-071-display-image-shrink.md)).
+- **Run the one-time shrink for existing logos/avatars after merge; the owner's go-ahead is required.** `npm run db:shrink:display-images` (dry run first, then `--apply --backup-dir=db/backups/<name>`; see the script header). Sponsors currently have no logos.
 - The other tsx db scripts that import `app/lib/db` (seed-gold, seed-leadership, backfill-leadership, seed-owner, storage-clean) likely hit the same `server-only` launch crash (incidents section 20); decide whether to add `--conditions=react-server` to them (only the gallery thumbnail backfill has it today).
 
 ## Manager portal tour (spec-015)

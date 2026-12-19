@@ -160,3 +160,103 @@ describe('POST /api/upload (gallery thumbnails)', () => {
     expect(uploadToStorage).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/upload (display-size shrink for non-gallery sections)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    requirePermission.mockResolvedValue({ id: 'staff' });
+    removeFromStorage.mockResolvedValue({ error: null });
+    uploadToStorage.mockImplementation(async (key: string) => ({
+      data: { path: key },
+      error: null,
+      publicUrl: `https://cdn.example/${key}`,
+    }));
+  });
+
+  // Noisy pixels so the PNG is not trivially tiny and a resize clearly shrinks it.
+  async function noisyPng(width: number, height: number) {
+    const raw = Buffer.alloc(width * height * 4);
+    for (let i = 0; i < raw.length; i++) raw[i] = (i * 2654435761) >>> 24;
+    return sharp(raw, { raw: { width, height, channels: 4 } }).png().toBuffer();
+  }
+
+  it('stores a large PNG logo smaller than the input, still a PNG, at the section cap', async () => {
+    const input = await noisyPng(1200, 600);
+    const res = await POST(request(input, 'image/png', { section: 'schools' }));
+    expect(res.status).toBe(201);
+
+    const [key, data, opts] = uploadToStorage.mock.calls[0];
+    expect(key).toMatch(new RegExp(`^schools/${ID}/\\d+\\.png$`));
+    expect(opts).toMatchObject({ contentType: 'image/png', cacheControl: '31536000', upsert: false });
+    expect((data as Buffer).length).toBeLessThan(input.length);
+    const meta = await sharp(data as Buffer).metadata();
+    expect(meta.format).toBe('png');
+    expect(meta.width).toBe(320);
+    expect(meta.height).toBe(160);
+    expect(meta.hasAlpha).toBe(true);
+  });
+
+  it('uses the larger cap for leadership avatars', async () => {
+    const res = await POST(request(await jpeg(2000, 2000), 'image/jpeg', { section: 'leadership' }));
+    expect(res.status).toBe(201);
+    const meta = await sharp(uploadToStorage.mock.calls[0][1] as Buffer).metadata();
+    expect(meta.format).toBe('jpeg');
+    expect(meta.width).toBe(448);
+  });
+
+  it('stores an image already within the cap byte-for-byte', async () => {
+    const small = await jpeg(200, 100);
+    const res = await POST(request(small, 'image/jpeg', { section: 'sponsors' }));
+    expect(res.status).toBe(201);
+    const stored = Buffer.from(uploadToStorage.mock.calls[0][1] as ArrayBuffer);
+    expect(stored.equals(small)).toBe(true);
+    expect(uploadToStorage.mock.calls[0][2]).toMatchObject({ contentType: 'image/jpeg' });
+    expect((await res.json()).thumbnailStorageKey).toBeNull();
+  });
+
+  it('stores a GIF untouched even when it is larger than the cap', async () => {
+    const gif = await sharp(await jpeg(900, 900)).gif().toBuffer();
+    const res = await POST(request(gif, 'image/gif', { section: 'schools' }));
+    expect(res.status).toBe(201);
+    const stored = Buffer.from(uploadToStorage.mock.calls[0][1] as ArrayBuffer);
+    expect(stored.equals(gif)).toBe(true);
+    expect(uploadToStorage.mock.calls[0][2]).toMatchObject({ contentType: 'image/gif' });
+  });
+
+  it('leaves the gallery full-size object unshrunk (it gets a thumbnail instead)', async () => {
+    const big = await jpeg(1600, 900);
+    const res = await POST(request(big, 'image/jpeg'));
+    expect(res.status).toBe(201);
+    expect(Buffer.from(uploadToStorage.mock.calls[0][1] as ArrayBuffer).equals(big)).toBe(true);
+    expect(uploadToStorage).toHaveBeenCalledTimes(2);
+  });
+
+  it('derives key extension, bytes and content type from the decoded format when the declared type is wrong', async () => {
+    // Declared JPEG, actually a large PNG (shrunk) and a small PNG (stored as received).
+    for (const [w, h, shrinks] of [[900, 900, true], [100, 100, false]] as const) {
+      uploadToStorage.mockClear();
+      const png = await noisyPng(w, h);
+      const res = await POST(request(png, 'image/jpeg', { section: 'schools' }));
+      expect(res.status).toBe(201);
+      const [key, data, opts] = uploadToStorage.mock.calls[0];
+      expect(key).toMatch(/\.png$/);
+      expect(opts).toMatchObject({ contentType: 'image/png' });
+      expect((await sharp(data as Buffer).metadata()).format).toBe('png');
+      if (!shrinks) expect(Buffer.from(data as ArrayBuffer).equals(png)).toBe(true);
+    }
+  });
+
+  it('still rejects an invalid image with 400 and writes nothing', async () => {
+    const res = await POST(request(Buffer.from('not an image at all'), 'image/png', { section: 'schools' }));
+    expect(res.status).toBe(400);
+    expect(uploadToStorage).not.toHaveBeenCalled();
+  });
+
+  it('rejects a corrupt image that has a valid header with 400', async () => {
+    const png = await noisyPng(600, 600);
+    const truncated = png.subarray(0, Math.floor(png.length / 2));
+    const res = await POST(request(truncated, 'image/png', { section: 'schools' }));
+    expect(res.status).toBe(400);
+    expect(uploadToStorage).not.toHaveBeenCalled();
+  });
+});

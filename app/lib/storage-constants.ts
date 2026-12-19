@@ -27,6 +27,22 @@ export const MAX_RAW_INPUT_BYTES = 20 * 1024 * 1024; // 20 MB client-side raw in
 export const MAX_IMAGE_DIMENSION = 2048; // Max width/height for web-optimized assets
 export const STORAGE_CACHE_CONTROL = '31536000'; // 1 year cache duration (seconds)
 
+/**
+ * Longest edge, in pixels, that non-gallery uploads are stored at (the gallery
+ * has its own thumbnail instead). Each is the largest size the site renders the
+ * image at, times about 3 for high-DPI screens, with a little room: school logos
+ * render at up to ~130 CSS px, leadership avatars at up to 112 px. Sponsor logos
+ * are sized by HEIGHT (h-8 in the marquee, up to 130x40), so a very wide wordmark
+ * is much wider than it is tall; 480 keeps such a logo's height from collapsing
+ * to a soft ~40 px. Nothing displays the stored original at a larger size, and every
+ * view of a bigger file is billed as Storage egress.
+ */
+export const DISPLAY_MAX_EDGE = {
+  schools: 320,
+  sponsors: 480,
+  leadership: 448,
+} as const satisfies Record<Exclude<UploadSection, 'gallery'>, number>;
+
 export interface StorageUploadOptions {
   contentType?: string;
   cacheControl?: string;

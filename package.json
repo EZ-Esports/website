@@ -21,6 +21,7 @@
     "db:ingest:leadership": "npx tsx --env-file-if-exists=.env db/seed-leadership.ts",
     "db:backfill:leadership": "npx tsx --env-file-if-exists=.env db/backfill-leadership.ts",
     "db:backfill:gallery-thumbnails": "npx tsx --conditions=react-server --env-file-if-exists=.env db/backfill-gallery-thumbnails.ts",
+    "db:shrink:display-images": "npx tsx --conditions=react-server --env-file-if-exists=.env db/shrink-display-images.ts",
     "db:purge:onboarding-test-data": "npx tsx --conditions=react-server --env-file-if-exists=.env db/purge-onboarding-test-data.ts",
     "db:verify:roster-backfill": "npx tsx --env-file-if-exists=.env db/verify-roster-backfill.ts",
     "db:local:start": "npx tsx db/local/server.ts",
