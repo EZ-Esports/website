@@ -291,6 +291,13 @@ export const FOOTER_COLUMNS: { title: string; links: NavigationItem[] }[] = [
     ],
   },
   {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy Policy', href: ROUTES.privacy },
+      { label: 'Terms of Service', href: ROUTES.terms },
+    ],
+  },
+  {
     title: 'Portals',
     links: [
       { label: 'Manager Portal', href: '/portal' },
@@ -299,15 +306,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavigationItem[] }[] = [
   },
 ];
 
-export const FOOTER_LEGAL_LINKS: NavigationItem[] = [
-  { label: 'Privacy Policy', href: ROUTES.privacy },
-  { label: 'Terms of Service', href: ROUTES.terms },
-];
-
-export const FOOTER_LINKS: NavigationItem[] = [
-  ...FOOTER_COLUMNS.flatMap((column) => column.links),
-  ...FOOTER_LEGAL_LINKS,
-];
+export const FOOTER_LINKS: NavigationItem[] = FOOTER_COLUMNS.flatMap((column) => column.links);
 
 // ============================================================================
 // Component-Specific Constants

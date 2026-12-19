@@ -23,14 +23,9 @@ describe('Footer', () => {
       ['Who We Are', ['About /about', 'Leadership /leadership', 'News /news', 'Gallery /gallery', 'Sponsors /sponsors']],
       ['Get Involved', ['Apply to Play /apply', 'Careers /careers']],
       ['Competition', ['Archives /archives', 'League Rules /rules', 'Student Handbook /handbook']],
+      ['Legal', ['Privacy Policy /privacy', 'Terms of Service /terms']],
       ['Portals', ['Manager Portal /portal', 'Staff Login /login']],
     ]);
-  });
-
-  it('keeps the legal links outside the columns', () => {
-    render(<Footer />);
-    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy');
-    expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms');
   });
 
   it('links to LinkedIn in a new tab', () => {

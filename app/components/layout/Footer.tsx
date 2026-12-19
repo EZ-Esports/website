@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { FOOTER_COLUMNS, FOOTER_LEGAL_LINKS, SITE_CONFIG } from '@/app/lib/constants';
+import { FOOTER_COLUMNS, SITE_CONFIG } from '@/app/lib/constants';
 import SocialLinks from '@/app/components/ui/SocialLinks';
 
 const LINK_CLASS =
@@ -30,7 +30,7 @@ export default function Footer() {
 
           <nav
             aria-label="Footer"
-            className="grid grid-cols-2 gap-x-6 gap-y-6 sm:flex sm:justify-between lg:flex-1 lg:max-w-2xl"
+            className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 md:flex md:justify-between lg:flex-1 lg:max-w-3xl"
           >
             {FOOTER_COLUMNS.map((column) => (
               <div key={column.title}>
@@ -49,21 +49,12 @@ export default function Footer() {
           </nav>
         </div>
 
-        <div className="mt-8 flex flex-col items-center gap-2 border-t border-line/60 pt-4 text-xs sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} EZ Esports. All rights reserved.</p>
-          <ul className="flex gap-5">
-            {FOOTER_LEGAL_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className={`${LINK_CLASS} min-h-[44px] md:min-h-8`}>
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <p className="mt-8 border-t border-line/60 pt-4 text-center text-xs">
+          © {new Date().getFullYear()} EZ Esports. All rights reserved.
+        </p>
 
         {/* IP & Trademark disclaimer */}
-        <p className="mt-2 text-center text-[11px] leading-relaxed text-foreground-muted text-balance sm:text-left">
+        <p className="mx-auto mt-2 max-w-3xl text-center text-[11px] leading-relaxed text-foreground-muted text-balance">
           EZ Esports is a student-run, non-profit high-school league and is not
           affiliated with, endorsed by, or sponsored by any game publisher. All
           game titles, logos, artwork, and associated trademarks are property of
