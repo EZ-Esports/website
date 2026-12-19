@@ -110,7 +110,7 @@ Every `spec-00x` document must follow this structure:
 | [`spec-072`](spec-072-reschedule-per-league.md) | Reschedule Allowance Per League | PR #365 | 2026-12-18 | Merged 2026-12-19; no migration | Supersedes spec-039: each school gets one reschedule per season per league (Varsity, JV, All) instead of one per season. League is the division of the requesting school's own roster in the match. |
 | [`spec-073`](spec-073-handbook-egress.md) | Handbook Egress | - | 2026-12-18 | Implemented, unmerged; no migration | The handbook PDF opens with range requests and reads only the pages on screen (Read as text and search read all), and staff uploads get their JPEG photos recompressed in the browser (quality 70, 1100 px). Re-upload needed for compression to take effect. Builds on spec-021. |
 | [`spec-074`](spec-074-footer-columns.md) | Footer Columns and LinkedIn | PR #368 | 2026-12-19 | Merged 2026-12-19; no migration | Footer links are grouped into five labelled columns (Who We Are, Get Involved, Competition, Legal, Portals), and LinkedIn joins the socials. |
-| [`spec-075`](spec-075-contact-page.md) | Contact Page | - | 2026-12-19 | Implemented, unmerged; no migration | Public `/contact` page with a topic picker that routes to existing pages or a pre-filled email; Contact nav tab and footer link. |
+| [`spec-075`](spec-075-contact-page.md) | Contact Page | PR #370 | 2026-12-19 | Merged 2026-12-19; no migration | Public `/contact` page with a topic picker that routes to existing pages or a pre-filled email; Contact nav tab and footer link. |
 
 ---
 

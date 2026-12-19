@@ -42,10 +42,43 @@ describe('Contact page', () => {
 
   it('can be picked with the keyboard', async () => {
     render(<ContactPage />);
+    // The hero's "reach us directly" link comes first, then the picker.
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: 'reach us directly' })).toHaveAttribute('href', '#direct');
     await userEvent.tab();
     expect(screen.getByRole('radio', { name: /Join the league/ })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('radio', { name: /Join the staff/ })).toBeChecked();
+  });
+
+  it('jumps to a topic with its number key while the picker has focus', async () => {
+    render(<ContactPage />);
+    screen.getByRole('radio', { name: /Join the league/ }).focus();
+    await userEvent.keyboard('4');
+    const press = screen.getByRole('radio', { name: /Press & media/ });
+    expect(press).toBeChecked();
+    expect(press).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 2, name: 'Cover the league' })).toBeInTheDocument();
+    expect(href('Write the email')).toContain('subject=Press%20inquiry');
+
+    // Keys past the last topic, and keys with modifiers, change nothing.
+    await userEvent.keyboard('9');
+    await userEvent.keyboard('{Control>}1{/Control}');
+    expect(press).toBeChecked();
+  });
+
+  it('ignores number keys outside the picker', async () => {
+    render(<ContactPage />);
+    screen.getByRole('button', { name: 'Copy address' }).focus();
+    await userEvent.keyboard('3');
+    expect(screen.getByRole('radio', { name: /Join the league/ })).toBeChecked();
+  });
+
+  it('announces the topic change in a live region', async () => {
+    render(<ContactPage />);
+    await userEvent.click(screen.getByRole('radio', { name: /Something else/ }));
+    const heading = screen.getByRole('heading', { level: 2, name: 'Ask us anything' });
+    expect(heading.closest('[aria-live="polite"]')).not.toBeNull();
   });
 
   it('lists the direct channels', () => {
