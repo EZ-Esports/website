@@ -4,10 +4,11 @@ import {
   canCancelRequest,
   canOpponentRespond,
   canRequesterRespond,
-  MAX_RESCHEDULE_REQUESTS_PER_SEASON,
+  MAX_RESCHEDULE_REQUESTS_PER_LEAGUE,
   hasUsedRescheduleAllowance,
   isLateRequest,
   rescheduleAllowanceMessage,
+  allowanceKey,
   isOpenStatus,
   rescheduleStatusLabel,
   validateProposedTimes,
@@ -167,17 +168,29 @@ describe('canRequestReschedule', () => {
   });
 });
 
-describe('per-season reschedule allowance', () => {
-  it('allows one request per school per season', () => {
-    expect(MAX_RESCHEDULE_REQUESTS_PER_SEASON).toBe(1);
+describe('per-league reschedule allowance', () => {
+  it('allows one request per school per season per league', () => {
+    expect(MAX_RESCHEDULE_REQUESTS_PER_LEAGUE).toBe(1);
     expect(hasUsedRescheduleAllowance(0)).toBe(false);
-    expect(hasUsedRescheduleAllowance(MAX_RESCHEDULE_REQUESTS_PER_SEASON - 1)).toBe(false);
-    expect(hasUsedRescheduleAllowance(MAX_RESCHEDULE_REQUESTS_PER_SEASON)).toBe(true);
+    expect(hasUsedRescheduleAllowance(MAX_RESCHEDULE_REQUESTS_PER_LEAGUE - 1)).toBe(false);
+    expect(hasUsedRescheduleAllowance(MAX_RESCHEDULE_REQUESTS_PER_LEAGUE)).toBe(true);
     expect(hasUsedRescheduleAllowance(2)).toBe(true);
   });
 
   it('explains the limit in plain words', () => {
-    expect(rescheduleAllowanceMessage()).toBe('Your school has already used its one reschedule for this season.');
+    expect(rescheduleAllowanceMessage('Varsity')).toBe(
+      'Your school has already used its one Varsity reschedule for this season.'
+    );
+    expect(rescheduleAllowanceMessage('JV')).toBe(
+      'Your school has already used its one Junior Varsity reschedule for this season.'
+    );
+  });
+
+  it('keys each season and league separately, so Varsity and JV never share an allowance', () => {
+    expect(allowanceKey('s1', 'Varsity')).not.toBe(allowanceKey('s1', 'JV'));
+    expect(allowanceKey('s1', 'All')).not.toBe(allowanceKey('s1', 'Varsity'));
+    expect(allowanceKey('s1', 'JV')).not.toBe(allowanceKey('s2', 'JV'));
+    expect(allowanceKey('s1', 'JV')).toBe(allowanceKey('s1', 'JV'));
   });
 
   it('hides the request button for a school that has used its allowance', () => {

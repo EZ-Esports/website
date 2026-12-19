@@ -167,8 +167,8 @@ export const TOUR_SECTIONS: TourSection[] = [
       {
         id: 'reschedule-allowance',
         anchor: 'matches',
-        title: 'One reschedule per season',
-        body: 'Each school gets one reschedule per season. The banner above the tabs shows how many are left (Reschedules remaining 1 of 1, or 0 once used). A moved match shows a Rescheduled tag with its original time, and reschedule controls are hidden in view-only seasons.',
+        title: 'One reschedule per league',
+        body: 'Each school gets one reschedule per league per season, so Varsity and JV each have their own. The banner above the tabs shows how many are left in each (Varsity: 1 of 1, or 0 once used). A moved match shows a Rescheduled tag with its original time, and reschedule controls are hidden in view-only seasons.',
       },
     ],
   },

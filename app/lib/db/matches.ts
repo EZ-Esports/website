@@ -362,6 +362,9 @@ export async function getSchoolMatchRows(params: {
       homeScore: schema.matches.homeScore,
       awayScore: schema.matches.awayScore,
       division: canonicalDivisionSql(homeRoster.division),
+      ownDivision: canonicalDivisionSql(
+        sql`case when ${homeRoster.schoolId} = ${params.schoolId} then ${homeRoster.division} else ${awayRoster.division} end`
+      ),
       homeSchoolId: homeSchool.id,
       homeSchoolName: homeSchool.name,
       awaySchoolId: awaySchool.id,

@@ -4,6 +4,7 @@ import { and, eq, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { revalidatePath, updateTag } from 'next/cache';
 import { db } from '@/app/lib/db';
+import { canonicalDivision } from '@/app/lib/db/match-page';
 import { inScope } from '@/app/lib/db/season-membership';
 import * as schema from '@/app/lib/db/schema';
 import { parseEastern } from '@/app/lib/dates';
@@ -60,6 +61,8 @@ async function loadMatch(matchId: string) {
       scheduledAt: schema.matches.scheduledAt,
       homeSchoolId: homeRoster.schoolId,
       awaySchoolId: awayRoster.schoolId,
+      homeDivision: homeRoster.division,
+      awayDivision: awayRoster.division,
       // Null when staff removed that school from the season (spec-060); managers are then refused.
       homeMemberId: homeTeam.id,
       awayMemberId: awayTeam.id,
@@ -151,7 +154,7 @@ async function requestRescheduleImpl(
 
   try {
     await db.transaction(async (tx) => {
-      // Race-safe per-season limit: the school's row is locked until this transaction commits, so a
+      // Race-safe per-league limit: the school's row is locked until this transaction commits, so a
       // second request from the same school waits here and then counts the first one. The count
       // runs after the lock, so under READ COMMITTED it sees the first request's insert.
       await tx
@@ -159,19 +162,31 @@ async function requestRescheduleImpl(
         .from(schema.schools)
         .where(eq(schema.schools.id, params.schoolId))
         .for('update');
+      // The league is the division of the requesting school's own roster in the match, so a
+      // Varsity-vs-JV fixture counts against the league the requester plays in.
+      const league = canonicalDivision(
+        match.homeSchoolId === params.schoolId ? match.homeDivision : match.awayDivision
+      );
       const [used] = await tx
         .select({ used: sql<number>`count(*)::int` })
         .from(schema.matchRescheduleRequests)
         .innerJoin(schema.matches, eq(schema.matchRescheduleRequests.matchId, schema.matches.id))
+        .innerJoin(homeRoster, eq(schema.matches.homeRosterId, homeRoster.id))
+        .innerJoin(awayRoster, eq(schema.matches.awayRosterId, awayRoster.id))
         .where(
           and(
             eq(schema.matchRescheduleRequests.requestedBySchoolId, params.schoolId),
             eq(schema.matches.seasonId, match.seasonId),
-            ne(schema.matchRescheduleRequests.status, 'cancelled')
+            ne(schema.matchRescheduleRequests.status, 'cancelled'),
+            // Mirrors `canonicalDivision` (inlined: `canonicalDivisionSql` lives in the cached
+            // standings module, which a server-action file should not pull in).
+            sql`(case when (case when ${homeRoster.schoolId} = ${params.schoolId} then ${homeRoster.division} else ${awayRoster.division} end) in ('JV', 'B') then 'JV' when (case when ${homeRoster.schoolId} = ${params.schoolId} then ${homeRoster.division} else ${awayRoster.division} end) = 'All' then 'All' else 'Varsity' end) = ${league}`
           )
         );
-      // Staff are exempt from the one-request-per-season limit (spec-039, spec-055).
-      if (!isStaff && hasUsedRescheduleAllowance(Number(used.used))) throw new ActionError(rescheduleAllowanceMessage());
+      // Staff are exempt from the per-league limit (spec-039, spec-055, spec-072).
+      if (!isStaff && hasUsedRescheduleAllowance(Number(used.used))) {
+        throw new ActionError(rescheduleAllowanceMessage(league));
+      }
 
       const [request] = await tx
         .insert(schema.matchRescheduleRequests)

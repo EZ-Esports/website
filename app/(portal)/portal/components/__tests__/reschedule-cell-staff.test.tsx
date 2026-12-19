@@ -57,13 +57,13 @@ describe('RescheduleCell and the reschedule allowance', () => {
   it('hides Request for a manager whose school used its allowance', () => {
     renderCell(false);
     expect(screen.queryByRole('button', { name: 'Request reschedule' })).toBeNull();
-    expect(screen.getByText('No reschedules remaining this season.')).toBeTruthy();
+    expect(screen.getByText('No reschedules remaining in this league this season.')).toBeTruthy();
   });
 
   it('offers Request to a staff admin even when the school used its allowance', () => {
     renderCell(true);
     expect(screen.getByRole('button', { name: 'Request reschedule' })).toBeTruthy();
-    expect(screen.queryByText('No reschedules remaining this season.')).toBeNull();
+    expect(screen.queryByText('No reschedules remaining in this league this season.')).toBeNull();
   });
 });
 

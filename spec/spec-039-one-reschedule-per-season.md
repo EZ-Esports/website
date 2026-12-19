@@ -2,7 +2,7 @@
 
 - **Spec ID:** spec-039
 - **Title:** Each school may make at most one reschedule request per season, across all its matches
-- **Status:** Implemented on branch `feat/reschedule-one-per-season`. No migration.
+- **Status:** Superseded by [spec-072](spec-072-reschedule-per-league.md) (the limit is now per league). Originally implemented on branch `feat/reschedule-one-per-season`. No migration.
 - **PR / Commit:** pending (branch `feat/reschedule-one-per-season`)
 - **Date:** 2026-10-27
 - **Scope:** a per-season allowance on the request action, the portal request button, and the rule constant. Builds on [spec-032](spec-032-match-reschedule-requests.md).
@@ -17,7 +17,7 @@
 - The banner shows for every editable in-scope season (the manager's resolved season per managed game, filtered to the selected game), including a season with no matches and a season whose matches are all completed. View-only (inactive) seasons get no banner, since their reschedule controls are hidden. Its count comes from `getSchoolManagedSeasons` (via `getSeasonsWithRescheduleAllowanceUsed` over the editable season ids). If that lookup fails the banner is hidden rather than showing an unverified count. Staff never see it.
 - A match moved by an approved request reads "Match rescheduled" in the Reschedule column (with "Moved from …"), not a request prompt or the allowance text.
 - A school at its allowance sees "No reschedules remaining this season." in the Reschedule column of its other eligible matches, in place of the request button.
-- Every proposed time must start at 7:00 PM America/New_York (`PROPOSED_START_TIME_ET`, checked in `validateProposedTimes`). The portal asks for dates only and appends 19:00 before submitting, so a schedule change moves the day, never the time of day. The matches themselves are not moved by the rule. (Amended by spec-069: the start time is now 8:00 PM ET, `MATCH_START_TIME_ET`.)
+- Every proposed time must start at 7:00 PM America/New_York (`PROPOSED_START_TIME_ET`, checked in `validateProposedTimes`). The portal asks for dates only and appends 19:00 before submitting, so a schedule change moves the day, never the time of day. The matches themselves are not moved by the rule. (Amended by spec-072: the start time is now 8:00 PM ET, `MATCH_START_TIME_ET`.)
 
 ## Enforcement (race-safe, no migration)
 
