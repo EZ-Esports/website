@@ -151,3 +151,21 @@ export function validateGalleryImageSrc(opts: {
   if (storageKey && src !== buildPublicObjectUrl(configured, BUCKET, storageKey)) return invalid;
   return null;
 }
+
+export interface ThumbnailAuditRow {
+  src: string;
+  thumbnailUrl?: string | null;
+  isActive?: boolean | null;
+  deletedAt?: Date | string | null;
+}
+
+/**
+ * Live gallery rows whose grids fall back to a full-size Supabase file: active,
+ * not deleted, no thumbnail, and an absolute http(s) `src`. Repo-local static
+ * paths are served by our own host, not Supabase, so they are not counted.
+ */
+export function countMissingThumbnails(rows: ThumbnailAuditRow[]): number {
+  return rows.filter(
+    (row) => row.isActive === true && !row.deletedAt && !row.thumbnailUrl && /^https?:\/\//i.test(row.src),
+  ).length;
+}

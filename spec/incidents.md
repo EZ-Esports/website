@@ -258,6 +258,18 @@ Running `vercel link --yes` in a checkout with no `.vercel/` folder did not find
 
 ---
 
+## 27. Supabase cached-egress quota exceeded (spec-070, Dec 2026)
+
+**Symptom.** The Supabase free-plan cached-egress quota was exceeded in December 2026.
+
+**Root cause (partly unverified).** Supabase usage logs have not been inspected, so the split by file is unknown. Measured with read-only production queries on 2026-12-18: 582 gallery rows were bulk-imported without thumbnails and serve full originals; the homepage marquee was fed every active photo and kept lazy-loading as it scrolled; `/gallery` rendered every card at once. Logos, avatars and the handbook are untested suspects.
+
+**Fix.** Homepage capped at 30 photos, `/gallery` paged at 48, and an admin notice counts rows missing thumbnails. The backfill itself is deliberately not part of the fix; see open-threads.
+
+**Do not repeat.** An unbounded list of images in a self-scrolling or all-at-once view bills egress per visit. Cap or page it, and check the missing-thumbnail count after bulk imports.
+
+---
+
 ## 16. Smaller scars
 
 - **`930299c`:** 389 matches imported `scheduled`/null — do not invent W–L from incomplete archives.

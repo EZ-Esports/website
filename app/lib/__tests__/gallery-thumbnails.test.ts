@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { deriveThumbnailKey, isThumbnailKeyFor } from '@/app/lib/storage-constants';
-import { deriveThumbnailUrl, resolveGalleryThumbnail, validateGalleryImageSrc } from '@/app/lib/gallery-thumbnails';
+import { countMissingThumbnails, deriveThumbnailUrl, resolveGalleryThumbnail, validateGalleryImageSrc } from '@/app/lib/gallery-thumbnails';
 
 const ID = '3f2b8c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
 const OTHER = '9a8b7c6d-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
@@ -159,5 +159,28 @@ describe('validateGalleryImageSrc', () => {
   it('accepts an unchanged legacy src', () => {
     expect(v({ src: '/images/gallery/a.png', existingSrc: '/images/gallery/a.png' })).toBeNull();
     expect(v({ src: '/images/gallery/b.png', existingSrc: '/images/gallery/a.png' })).not.toBeNull();
+  });
+});
+
+describe('countMissingThumbnails', () => {
+  const base = { src: 'https://x.supabase.co/storage/v1/object/public/admin-uploads/gallery/a.webp', isActive: true, deletedAt: null, thumbnailUrl: null };
+
+  it('counts active, live, thumbnail-less rows with an absolute URL', () => {
+    expect(countMissingThumbnails([base, { ...base }])).toBe(2);
+  });
+  it('skips inactive rows', () => {
+    expect(countMissingThumbnails([{ ...base, isActive: false }, { ...base, isActive: null }])).toBe(0);
+  });
+  it('skips soft-deleted rows', () => {
+    expect(countMissingThumbnails([{ ...base, deletedAt: new Date() }])).toBe(0);
+  });
+  it('skips rows that already have a thumbnail', () => {
+    expect(countMissingThumbnails([{ ...base, thumbnailUrl: 'https://x/t.webp' }])).toBe(0);
+  });
+  it('skips repo-local static paths', () => {
+    expect(countMissingThumbnails([{ ...base, src: '/images/gallery/a.png' }])).toBe(0);
+  });
+  it('returns 0 for no rows', () => {
+    expect(countMissingThumbnails([])).toBe(0);
   });
 });
