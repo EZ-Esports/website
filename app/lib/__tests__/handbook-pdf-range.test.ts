@@ -1,6 +1,24 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PDFDocument, PDFName, PDFRawStream, PDFString, StandardFonts } from 'pdf-lib';
 
+// pdf.js calls Promise.withResolvers, which Node 20 (the CI runtime) does not have; browsers that run the viewer do.
+const promiseCtor = Promise as unknown as { withResolvers?: unknown };
+if (typeof promiseCtor.withResolvers !== 'function') {
+  Object.defineProperty(Promise, 'withResolvers', {
+    configurable: true,
+    writable: true,
+    value() {
+      let resolve!: (value: unknown) => void;
+      let reject!: (reason?: unknown) => void;
+      const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    },
+  });
+}
+
 // The real pdf.js (its Node-friendly build, with the fake in-process worker), but the loader's browser-only
 // worker URL assignment is pointed at a throwaway object.
 vi.mock('pdfjs-dist', async () => {
