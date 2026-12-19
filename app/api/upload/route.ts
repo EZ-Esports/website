@@ -7,6 +7,7 @@ import {
   MIME_TO_EXT,
   MAX_FILE_SIZE_BYTES,
   STORAGE_CACHE_CONTROL,
+  DISPLAY_MAX_EDGE,
   deriveThumbnailKey,
   isValidSection,
   sanitizeEntityId,
@@ -14,7 +15,7 @@ import {
   uploadToStorage,
   removeFromStorage,
 } from '@/app/lib/storage';
-import { generateThumbnail, inspectImage, ImageInputError, type ThumbnailResult } from '@/app/lib/image-thumbnail';
+import { downscaleForDisplay, generateThumbnail, ImageInputError, type ThumbnailResult } from '@/app/lib/image-thumbnail';
 
 // Authorized staff uploading images: 30 uploads per minute is a generous cap
 // that prevents accidental runaway scripts from exhausting Supabase Storage.
@@ -83,20 +84,27 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const ext = MIME_TO_EXT[file.type];
-  const storageKey = buildStorageKey(section, entityId, ext);
   const arrayBuffer = await file.arrayBuffer();
 
   // The declared MIME type is client-controlled, so the bytes are inspected before
   // anything is written: the decoded format must be on the allowlist and the pixel
   // count bounded. Gallery photos additionally get a small thumbnail so grids and
-  // the marquee never download the full-size file.
+  // the marquee never download the full-size file. Every other section is stored
+  // shrunk to the largest size the site renders it at, and its key extension,
+  // bytes and content type all come from the DECODED format, so they cannot
+  // disagree when the client-declared type was wrong.
   let thumbnail: ThumbnailResult | null = null;
+  let body: ArrayBuffer | Buffer = arrayBuffer;
+  let contentType = file.type;
+  let ext = MIME_TO_EXT[file.type];
   try {
     if (section === 'gallery') {
       thumbnail = await generateThumbnail(arrayBuffer);
     } else {
-      await inspectImage(arrayBuffer);
+      const shrunk = await downscaleForDisplay(arrayBuffer, { maxEdge: DISPLAY_MAX_EDGE[section] });
+      if (shrunk.changed) body = shrunk.buffer;
+      contentType = shrunk.mime;
+      ext = MIME_TO_EXT[shrunk.mime];
     }
   } catch (err) {
     if (err instanceof ImageInputError) {
@@ -106,9 +114,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Could not read that image. Try a different file.' }, { status: 400 });
   }
 
+  const storageKey = buildStorageKey(section, entityId, ext);
+
   // Use secret key for storage via uploadToStorage helper with Cache-Control: 31536000
-  const { error: uploadError, publicUrl } = await uploadToStorage(storageKey, arrayBuffer, {
-    contentType: file.type,
+  const { error: uploadError, publicUrl } = await uploadToStorage(storageKey, body, {
+    contentType,
     upsert: false,
     cacheControl: STORAGE_CACHE_CONTROL,
   });

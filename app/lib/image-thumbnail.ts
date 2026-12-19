@@ -150,3 +150,108 @@ export async function generateThumbnail(input: Buffer | ArrayBuffer): Promise<Th
 
   return { skipped: false, buffer: data, width: info.width, height: info.height, mime: THUMBNAIL_MIME };
 }
+
+export type DownscaleOptions = { maxEdge: number };
+
+export type DownscaleResult = {
+  buffer: Buffer;
+  mime: string;
+  /** False when `buffer` is the input, untouched. */
+  changed: boolean;
+  width: number;
+  height: number;
+  /** Why the input was returned as-is; only set when `changed` is false. */
+  unchangedReason?: 'animated' | 'within-max-edge' | 'not-smaller';
+};
+
+const FORMAT_MIME = {
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+} as const;
+
+/** Quality for re-encoded JPEG/WebP display images: visually clean at the sizes they render. */
+export const DISPLAY_IMAGE_QUALITY = 85;
+
+/**
+ * True when a PNG carries an `acTL` (animation control) chunk before its first
+ * `IDAT`. sharp decodes only the default frame of an APNG, so resizing one would
+ * silently flatten the animation.
+ */
+export function isAnimatedPng(bytes: Uint8Array): boolean {
+  let offset = 8; // after the PNG signature
+  while (offset + 8 <= bytes.length) {
+    const length = ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0;
+    const type = String.fromCharCode(bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]);
+    if (type === 'acTL') return true;
+    if (type === 'IDAT' || type === 'IEND') return false;
+    offset += 12 + length; // length + type + data + CRC
+  }
+  return false;
+}
+
+/**
+ * Shrinks an image to fit inside maxEdge x maxEdge, keeping its format. Shared by
+ * the upload route and the one-time shrink script so both produce identical bytes.
+ *
+ * The format is never converted: the storage key's extension (and, for existing
+ * objects, the URL stored in the database) has to stay valid. EXIF orientation is
+ * applied because re-encoding drops the metadata that would otherwise rotate it.
+ * GIFs and animated WebP are returned untouched because a resize would flatten
+ * or mangle the animation. The input is also returned untouched when it is
+ * already small enough or when re-encoding does not make it smaller (an
+ * already-optimised file can grow), so a call never makes a file worse.
+ */
+export async function downscaleForDisplay(
+  input: Buffer | ArrayBuffer,
+  { maxEdge }: DownscaleOptions,
+): Promise<DownscaleResult> {
+  const { source, meta } = await inspectImage(input);
+  const format = meta.format as keyof typeof FORMAT_MIME;
+  const mime = FORMAT_MIME[format];
+
+  // EXIF orientations 5-8 swap the displayed axes.
+  const swapped = (meta.orientation ?? 1) >= 5;
+  const rawWidth = meta.width ?? 0;
+  const rawHeight = meta.pageHeight ?? meta.height ?? 0;
+  if (rawWidth <= 0 || rawHeight <= 0) throw new Error('Image has no readable dimensions');
+  const width = swapped ? rawHeight : rawWidth;
+  const height = swapped ? rawWidth : rawHeight;
+  const unchanged = (unchangedReason: NonNullable<DownscaleResult['unchangedReason']>): DownscaleResult => ({
+    buffer: source,
+    mime,
+    changed: false,
+    width,
+    height,
+    unchangedReason,
+  });
+
+  if (format === 'gif' || (meta.pages ?? 1) > 1 || (format === 'png' && isAnimatedPng(source))) {
+    return unchanged('animated');
+  }
+  if (Math.max(width, height) <= maxEdge) return unchanged('within-max-edge');
+
+  // failOn 'none' only here, and only for JPEG: a large camera JPEG often decodes
+  // with harmless warnings (stray bytes, a slightly short tail) that sharp's default
+  // would turn into a rejected upload. PNG and WebP keep the strict default, where a
+  // truncated file is a real failure rather than a warning. Input that cannot be
+  // decoded at all still throws.
+  let pipeline = sharp(source, { ...SHARP_OPTIONS, ...(format === 'jpeg' ? { failOn: 'none' as const } : {}) })
+    .rotate()
+    .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true });
+  if (format === 'jpeg') pipeline = pipeline.jpeg({ quality: DISPLAY_IMAGE_QUALITY, mozjpeg: true });
+  else if (format === 'png') pipeline = pipeline.png({ compressionLevel: 9, effort: 10 });
+  else pipeline = pipeline.webp({ quality: DISPLAY_IMAGE_QUALITY });
+
+  let encoded;
+  try {
+    encoded = await pipeline.toBuffer({ resolveWithObject: true });
+  } catch (err) {
+    rethrowPixelLimit(err);
+  }
+  const { data, info } = encoded;
+  if (data.length >= source.length) return unchanged('not-smaller');
+
+  return { buffer: data, mime, changed: true, width: info.width, height: info.height };
+}

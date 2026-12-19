@@ -106,6 +106,7 @@ Every `spec-00x` document must follow this structure:
 | [`spec-068`](spec-068-nav-bar-rework.md) | Landing Nav Bar Rework | PR #357 | 2026-12-15 | Merged; no migration | Removes the Get Involved menu, renames the header CTA to "Apply to Play", moves Careers into About, and makes "Support EZE" a top-level link to `/sponsors`. |
 | [`spec-069`](spec-069-reschedule-start-8pm.md) | Matches Start at 8:00 PM ET | unmerged | 2026-12-16 | Implemented, unmerged; no migration | Season generation, reschedule proposals and counter-offers use 8:00 PM ET (was 7:00 PM). Stored 7:00 PM options can no longer be accepted. Existing match rows are unchanged. Amends spec-039 and spec-046. |
 | [`spec-070`](spec-070-gallery-egress-limits.md) | Gallery Egress Limits | PR #361 | 2026-12-18 | Merged; thumbnail backfill run 2026-12-18; no migration | Homepage marquee capped at 30 photos, `/gallery` shows 48 at a time with Load more, and `/admin/gallery` warns about rows with no thumbnail. Builds on spec-014. |
+| [`spec-071`](spec-071-display-image-shrink.md) | Shrink Display Images | unmerged | 2026-12-18 | Implemented, unmerged; no migration | Uploads for school logos, sponsor logos and leadership avatars are stored shrunk to 320/480/448 px in the same format; a one-time script (not yet run) shrinks the existing objects in place after a verified local backup. Builds on spec-070. |
 
 ---
 
