@@ -2,7 +2,7 @@
 
 - **Spec ID:** spec-071
 - **Title:** Store school logos, sponsor logos and leadership avatars at display size, and a one-time script to shrink the existing ones
-- **Status:** Implemented, unmerged; no migration. The one-time script has NOT been run.
+- **Status:** Merged (#363); one-time shrink run against production on 2026-12-18 (39 files shrunk, 0 failed); no migration.
 - **Date:** 2026-12-18
 - **Scope:** `app/lib/image-thumbnail.ts` (`downscaleForDisplay`), `app/lib/storage-constants.ts` (`DISPLAY_MAX_EDGE`), `app/api/upload/route.ts`, `db/display-image-shrink.ts`, `db/shrink-display-images.ts`, npm script `db:shrink:display-images`. Follows [spec-070](spec-070-gallery-egress-limits.md); gallery thumbnails ([spec-014](spec-014-gallery-thumbnails.md)) are unchanged.
 
@@ -49,6 +49,10 @@ Safety design:
 
 - Browsers and the CDN may keep serving the old bytes for a while after an overwrite (the objects carry a 1-year cache header). Nothing purges them.
 - The script was verified only with unit tests on synthetic images and mocks; it has not been run against real Storage.
+
+## Production run (2026-12-18)
+
+After merge, with the owner's go-ahead: a dry run (39 files to shrink, 16 left alone, 0 failed; 6.97 MB before, 1.05 MB after), then `--apply` with `--backup-dir=db/backups/display-images-2026-12-18` (gitignored): 39 shrunk, 0 failed, database untouched. Checked afterwards: the backup folder holds 39 files totalling exactly the 6,973,276 bytes of the originals with no leftover `.partial` files; a re-run of the dry run plans 0 files (idempotent); and the largest former files (a 473 KB school logo, a 968 KB avatar) are served at 42 KB and 76 KB through the public URL, cache-busted or not. The 16 files left alone were already within their cap or would not get smaller. 31 school logos and 25 avatars were in scope; sponsors have none.
 
 ## Verification
 

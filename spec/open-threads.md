@@ -82,7 +82,7 @@ Still true after the PR #218 follow-ups ([spec-013](spec-013-staff-portal-ui-ove
 - **Egress follow-ups not started:** sponsor logos, leadership avatars and the handbook are unverified suspects; Supabase usage logs have not been inspected to confirm the split.
 - **The lightbox still loads full originals** (three are about 2 MB each). Grids and the marquee now bound how many load, but opening a photo downloads its original.
 - Sponsor logos and leadership avatars stay unoptimized without thumbnails; revisit only if they grow. New uploads are shrunk to display size ([spec-071](spec-071-display-image-shrink.md)).
-- **Run the one-time shrink for existing logos/avatars after merge; the owner's go-ahead is required.** `npm run db:shrink:display-images` (dry run first, then `--apply --backup-dir=db/backups/<name>`; see the script header). Sponsors currently have no logos.
+- **One-time shrink of existing logos/avatars: done 2026-12-18 ([spec-071](spec-071-display-image-shrink.md)).** 39 files shrunk, 0 failed; originals are in the gitignored `db/backups/display-images-2026-12-18` (keep until the owner is satisfied, then delete). Re-run `npm run db:shrink:display-images` (dry run first) only if large files get into Storage another way. Sponsors currently have no logos.
 - The other tsx db scripts that import `app/lib/db` (seed-gold, seed-leadership, backfill-leadership, seed-owner, storage-clean) likely hit the same `server-only` launch crash (incidents section 20); decide whether to add `--conditions=react-server` to them (only the gallery thumbnail backfill has it today).
 
 ## Manager portal tour (spec-015)
