@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('server-only', () => ({}));
 vi.mock('../index', () => ({ db: mocks.db }));
 
-import { getRescheduledFrom } from '../reschedules';
+import { getRescheduleAllowancesUsed, getRescheduledFrom } from '../reschedules';
 
 describe('getRescheduledFrom', () => {
   beforeEach(() => {
@@ -66,5 +66,48 @@ describe('getRescheduledFrom', () => {
     expect(from.get('m1')).toBe('2026-11-09T22:00:00.000Z');
     expect(from.get('m2')).toBe('2026-11-05T22:00:00.000Z');
     expect(from.has('m3')).toBe(false);
+  });
+});
+
+describe('getRescheduleAllowancesUsed', () => {
+  beforeEach(() => {
+    mocks.queue.length = 0;
+    mocks.wheres.length = 0;
+  });
+
+  const at = (homeSchoolId: string, homeDivision: string, awayDivision: string, seasonId = 's1') => ({
+    seasonId,
+    homeSchoolId,
+    homeDivision,
+    awayDivision,
+  });
+
+  it('does not query when there are no seasons', async () => {
+    expect(await getRescheduleAllowancesUsed('stuy', [])).toEqual(new Set());
+    expect(mocks.wheres).toEqual([]);
+  });
+
+  it('leaves out cancelled requests', async () => {
+    mocks.queue.push([]);
+    await getRescheduleAllowancesUsed('stuy', ['s1']);
+    const bound = mocks.wheres.flatMap(mocks.paramValues);
+    expect(bound).toContain('cancelled');
+  });
+
+  it("marks only the league of the school's own roster as used", async () => {
+    // Home Varsity request used; the school's other (JV) league stays available.
+    mocks.queue.push([at('stuy', 'A', 'B')]);
+    expect(await getRescheduleAllowancesUsed('stuy', ['s1'])).toEqual(new Set(['s1|Varsity']));
+  });
+
+  it('reads the away roster when the school is the away side', async () => {
+    // Opponent's Varsity home roster vs this school's JV away roster: the request is a JV one.
+    mocks.queue.push([at('tech', 'A', 'B')]);
+    expect(await getRescheduleAllowancesUsed('stuy', ['s1'])).toEqual(new Set(['s1|JV']));
+  });
+
+  it('keeps All as its own league and seasons apart', async () => {
+    mocks.queue.push([at('stuy', 'All', 'All'), at('stuy', 'JV', 'JV', 's2')]);
+    expect(await getRescheduleAllowancesUsed('stuy', ['s1', 's2'])).toEqual(new Set(['s1|All', 's2|JV']));
   });
 });

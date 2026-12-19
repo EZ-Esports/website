@@ -29,10 +29,12 @@ import { getOutcomesPublicSeasonIds } from '@/app/lib/db/standings';
 import {
   getLatestRescheduleRequests,
   getRescheduledFrom,
-  getSeasonsWithRescheduleAllowanceUsed,
+  getRescheduleAllowancesUsed,
+  getSchoolLeaguesBySeason,
 } from '@/app/lib/db/reschedules';
 import { getGameCounts, getPendingSubmissions as getPendingMatchResults, type PendingSubmissionItem } from '@/app/lib/db/match-results';
-import type { RescheduleRequestItem } from '@/app/lib/reschedule-rules';
+import { allowanceKey, type RescheduleRequestItem } from '@/app/lib/reschedule-rules';
+import { divisionLabel } from '@/app/lib/db/match-page';
 import { redactHiddenMatches } from '@/app/lib/season-outcomes';
 import { toSchoolMatchItem, type ManagedSeasonItem, type SchoolMatchItem } from '@/app/lib/school-matches';
 
@@ -982,7 +984,7 @@ export async function getSchoolMatches(
       return new Map<string, string>();
     }),
     // Covers every in-scope season, not only those with a visible match, so the banner count agrees.
-    getSeasonsWithRescheduleAllowanceUsed(
+    getRescheduleAllowancesUsed(
       schoolId,
       scopes ? scopes.map((s) => s.seasonId) : [...new Set(visible.map((row) => row.seasonId))]
     ).catch(
@@ -1008,14 +1010,14 @@ export async function getSchoolMatches(
         ? { retryAfter: pending.retryAfter, message: pending.message, gameCount: pending.storedCount }
         : null,
     });
-    return { ...item, rescheduleAllowanceUsed: allowanceUsed.has(row.seasonId) };
+    return { ...item, rescheduleAllowanceUsed: allowanceUsed.has(allowanceKey(row.seasonId, row.ownDivision)) };
   });
 }
 
 /**
  * The editable seasons a manager works in at a school (their resolved season per managed game,
- * view-only seasons excluded since their reschedule controls are hidden), each with whether the
- * school has used its one reschedule there (spec-039). Empty for a staff admin, who sees no banner.
+ * view-only seasons excluded since their reschedule controls are hidden), each with, per league the
+ * school fields there, whether it has used that league's one reschedule (spec-072). Empty for a staff admin, who sees no banner.
  * Fails closed: if the allowance lookup fails, returns [] so no banner shows a wrong count.
  */
 export async function getSchoolManagedSeasons(schoolId: string): Promise<ManagedSeasonItem[]> {
@@ -1024,19 +1026,25 @@ export async function getSchoolManagedSeasons(schoolId: string): Promise<Managed
   const editable = scopes.filter((s) => !s.readOnly);
   if (editable.length === 0) return [];
 
-  const used = await getSeasonsWithRescheduleAllowanceUsed(
-    schoolId,
-    editable.map((s) => s.seasonId)
-  ).catch((error) => {
+  const seasonIds = editable.map((s) => s.seasonId);
+  const loaded = await Promise.all([
+    getRescheduleAllowancesUsed(schoolId, seasonIds),
+    getSchoolLeaguesBySeason(schoolId, seasonIds),
+  ]).catch((error) => {
     console.error('Failed to load reschedule allowances', error);
     return null;
   });
-  if (!used) return [];
+  if (!loaded) return [];
+  const [used, leaguesBySeason] = loaded;
   return editable.map((s) => ({
     id: s.seasonId,
     name: s.seasonName,
     gameId: s.gameId,
-    rescheduleAllowanceUsed: used.has(s.seasonId),
+    leagues: (leaguesBySeason.get(s.seasonId) ?? []).map((league) => ({
+      league,
+      label: divisionLabel(league),
+      used: used.has(allowanceKey(s.seasonId, league)),
+    })),
   }));
 }
 

@@ -1,6 +1,6 @@
-# spec-072: Handbook Egress (On-Demand Page Loading and Photo Recompression)
+# spec-073: Handbook Egress (On-Demand Page Loading and Photo Recompression)
 
-- **Spec ID:** spec-072
+- **Spec ID:** spec-073
 - **Title:** Load the handbook PDF per page instead of in full, and recompress its embedded JPEG photos when staff upload it
 - **Status:** Implemented and reviewed, unmerged; no migration. Compression only affects files uploaded after it ships; on-demand loading helps the existing file immediately. Browser-checked in Chromium on the real handbook (see Verification); Firefox and Safari not checked.
 - **Date:** 2026-12-18

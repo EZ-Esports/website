@@ -163,33 +163,34 @@ function MatchTable({
   );
 }
 
-/** A callout per season showing how many reschedules this school has left (each school gets one). */
+/** A callout per season showing how many reschedules this school has left, one allowance per league. */
 function RescheduleAllowanceNotice({ seasons }: { seasons: ManagedSeasonItem[] }) {
   // Staff are exempt from the allowance (spec-055), so the school's count is not theirs to read.
   const { isStaff } = useStaffActing();
-  if (isStaff || seasons.length === 0) return null;
+  const shown = seasons.filter((season) => season.leagues.length > 0);
+  if (isStaff || shown.length === 0) return null;
   return (
     <div className="space-y-2">
-      {seasons.map((season) => (
-        <div
-          key={season.id}
-          role="status"
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm ${
-            season.rescheduleAllowanceUsed
-              ? 'border-amber-700/60 bg-amber-950/30 text-amber-200'
-              : 'border-emerald-700/60 bg-emerald-950/30 text-emerald-200'
-          }`}
-        >
-          <span className="font-semibold">
-            {season.name}: Reschedules remaining {season.rescheduleAllowanceUsed ? '0' : '1'} of 1
-          </span>
-          <span className="text-xs opacity-80">
-            {season.rescheduleAllowanceUsed
-              ? 'Your school has used its one reschedule for this season.'
-              : 'Your school can request one reschedule for this season.'}
-          </span>
-        </div>
-      ))}
+      {shown.map((season) => {
+        const allUsed = season.leagues.every((l) => l.used);
+        return (
+          <div
+            key={season.id}
+            role="status"
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm ${
+              allUsed
+                ? 'border-amber-700/60 bg-amber-950/30 text-amber-200'
+                : 'border-emerald-700/60 bg-emerald-950/30 text-emerald-200'
+            }`}
+          >
+            <span className="font-semibold">
+              {season.name}: Reschedules remaining{' '}
+              {season.leagues.map((l) => `${l.label}: ${l.used ? '0' : '1'} of 1`).join(' · ')}
+            </span>
+            <span className="text-xs opacity-80">Each league (Varsity, JV) gets one reschedule per season.</span>
+          </div>
+        );
+      })}
     </div>
   );
 }

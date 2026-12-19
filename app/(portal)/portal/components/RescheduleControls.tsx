@@ -631,7 +631,7 @@ export function RescheduleCell({ match, schoolId, now, viewOnly }: RescheduleCel
           {request.staffNote && <div className="text-zinc-500">{request.staffNote}</div>}
         </div>
       )}
-      {/* Staff are exempt from the one-request-per-season limit (spec-039, spec-055). */}
+      {/* Staff are exempt from the per-league request limit (spec-039, spec-055, spec-072). */}
       {!viewOnly &&
         canRequestReschedule(
           isStaff ? { ...match, rescheduleAllowanceUsed: false, rescheduledFrom: null } : match,
@@ -642,7 +642,7 @@ export function RescheduleCell({ match, schoolId, now, viewOnly }: RescheduleCel
         !match.rescheduledFrom &&
         match.rescheduleAllowanceUsed &&
         canRequestReschedule({ ...match, rescheduleAllowanceUsed: false }, now) && (
-          <div className="text-zinc-400">No reschedules remaining this season.</div>
+          <div className="text-zinc-400">No reschedules remaining in this league this season.</div>
         )}
     </div>
   );

@@ -30,8 +30,8 @@ const games = [
   { id: 'g2', slug: 'lol', displayName: 'League of Legends', shortName: 'LOL' },
 ];
 const managedSeasons = [
-  { id: 's1', name: '2026-27', gameId: 'g1', rescheduleAllowanceUsed: false },
-  { id: 's2', name: '2026-27', gameId: 'g2', rescheduleAllowanceUsed: true },
+  { id: 's1', name: '2026-27', gameId: 'g1', leagues: [] },
+  { id: 's2', name: '2026-27', gameId: 'g2', leagues: [] },
 ];
 
 function render(selectedGameId?: string): Array<{ id: string; gameId: string }> {

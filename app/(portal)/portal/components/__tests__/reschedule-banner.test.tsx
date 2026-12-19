@@ -31,9 +31,17 @@ const season = (over: Partial<ManagedSeasonItem> = {}): ManagedSeasonItem => ({
   id: 'season-1',
   name: '2026-27',
   gameId: 'g1',
-  rescheduleAllowanceUsed: false,
+  leagues: [
+    { league: 'Varsity', label: 'Varsity', used: false },
+    { league: 'JV', label: 'Junior Varsity', used: false },
+  ],
   ...over,
 });
+
+const used = (varsity: boolean, jv: boolean) => [
+  { league: 'Varsity', label: 'Varsity', used: varsity },
+  { league: 'JV', label: 'Junior Varsity', used: jv },
+];
 
 const oneMatch: SchoolMatchItem = {
   id: 'm1',
@@ -74,23 +82,33 @@ function renderSection(opts: { matches?: SchoolMatchItem[]; seasons: ManagedSeas
 describe('MatchesSection reschedule banner', () => {
   it('shows the banner for a season with no matches, unused', () => {
     renderSection({ seasons: [season()] });
-    expect(screen.getByText('2026-27: Reschedules remaining 1 of 1')).toBeTruthy();
-    expect(screen.getByText('Your school can request one reschedule for this season.')).toBeTruthy();
+    expect(screen.getByText('2026-27: Reschedules remaining Varsity: 1 of 1 · Junior Varsity: 1 of 1')).toBeTruthy();
+    expect(screen.getByText('Each league (Varsity, JV) gets one reschedule per season.')).toBeTruthy();
   });
 
   it('shows the used state for a season with no matches', () => {
-    renderSection({ seasons: [season({ rescheduleAllowanceUsed: true })] });
-    expect(screen.getByText('2026-27: Reschedules remaining 0 of 1')).toBeTruthy();
-    expect(screen.getByText('Your school has used its one reschedule for this season.')).toBeTruthy();
+    renderSection({ seasons: [season({ leagues: used(true, true) })] });
+    expect(screen.getByText('2026-27: Reschedules remaining Varsity: 0 of 1 · Junior Varsity: 0 of 1')).toBeTruthy();
+  });
+
+  it('counts each league separately: Varsity used leaves JV available, and vice versa', () => {
+    renderSection({
+      seasons: [
+        season({ leagues: used(true, false) }),
+        season({ id: 'season-2', name: '2027-28', leagues: used(false, true) }),
+      ],
+    });
+    expect(screen.getByText('2026-27: Reschedules remaining Varsity: 0 of 1 · Junior Varsity: 1 of 1')).toBeTruthy();
+    expect(screen.getByText('2027-28: Reschedules remaining Varsity: 1 of 1 · Junior Varsity: 0 of 1')).toBeTruthy();
   });
 
   it('shows one banner per in-scope season, alongside a season that has matches', () => {
     renderSection({
       matches: [oneMatch],
-      seasons: [season(), season({ id: 'season-2', name: '2027-28', gameId: 'g2', rescheduleAllowanceUsed: true })],
+      seasons: [season(), season({ id: 'season-2', name: '2027-28', gameId: 'g2', leagues: used(true, true) })],
     });
-    expect(screen.getByText('2026-27: Reschedules remaining 1 of 1')).toBeTruthy();
-    expect(screen.getByText('2027-28: Reschedules remaining 0 of 1')).toBeTruthy();
+    expect(screen.getByText('2026-27: Reschedules remaining Varsity: 1 of 1 · Junior Varsity: 1 of 1')).toBeTruthy();
+    expect(screen.getByText('2027-28: Reschedules remaining Varsity: 0 of 1 · Junior Varsity: 0 of 1')).toBeTruthy();
     expect(screen.getAllByRole('status')).toHaveLength(2);
   });
 
@@ -99,7 +117,7 @@ describe('MatchesSection reschedule banner', () => {
       matches: [{ ...oneMatch, status: 'completed', ownScore: 2, opponentScore: 1 }],
       seasons: [season()],
     });
-    expect(screen.getByText('2026-27: Reschedules remaining 1 of 1')).toBeTruthy();
+    expect(screen.getByText('2026-27: Reschedules remaining Varsity: 1 of 1 · Junior Varsity: 1 of 1')).toBeTruthy();
   });
 
   it('hides the banner from staff', () => {

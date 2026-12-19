@@ -24,6 +24,7 @@ function row(over: Partial<SchoolMatchRow> = {}): SchoolMatchRow {
     homeScore: 2,
     awayScore: 1,
     division: 'JV',
+    ownDivision: 'JV',
     homeSchoolId: 'stuy',
     homeSchoolName: 'Stuyvesant',
     awaySchoolId: 'tech',
@@ -172,7 +173,8 @@ const mocks = vi.hoisted(() => ({
   getOutcomesPublicSeasonIds: vi.fn(),
   getLatestRescheduleRequests: vi.fn(),
   getRescheduledFrom: vi.fn(),
-  getSeasonsWithRescheduleAllowanceUsed: vi.fn(),
+  getRescheduleAllowancesUsed: vi.fn(),
+  getSchoolLeaguesBySeason: vi.fn(),
   getGameCounts: vi.fn(),
   getPendingSubmissions: vi.fn(),
 }));
@@ -192,7 +194,8 @@ vi.mock('@/app/lib/db/matches', () => ({ getSchoolMatchRows: mocks.getSchoolMatc
 vi.mock('@/app/lib/db/reschedules', () => ({
   getLatestRescheduleRequests: mocks.getLatestRescheduleRequests,
   getRescheduledFrom: mocks.getRescheduledFrom,
-  getSeasonsWithRescheduleAllowanceUsed: mocks.getSeasonsWithRescheduleAllowanceUsed,
+  getRescheduleAllowancesUsed: mocks.getRescheduleAllowancesUsed,
+  getSchoolLeaguesBySeason: mocks.getSchoolLeaguesBySeason,
 }));
 vi.mock('@/app/lib/db/match-results', () => ({
   getGameCounts: mocks.getGameCounts,
@@ -209,7 +212,8 @@ describe('getSchoolMatches', () => {
     mocks.getOutcomesPublicSeasonIds.mockResolvedValue(new Set<string>());
     mocks.getLatestRescheduleRequests.mockResolvedValue(new Map());
     mocks.getRescheduledFrom.mockResolvedValue(new Map());
-    mocks.getSeasonsWithRescheduleAllowanceUsed.mockResolvedValue(new Set());
+    mocks.getRescheduleAllowancesUsed.mockResolvedValue(new Set());
+    mocks.getSchoolLeaguesBySeason.mockResolvedValue(new Map());
     mocks.getGameCounts.mockResolvedValue(new Map());
     mocks.getPendingSubmissions.mockResolvedValue(new Map());
   });
@@ -318,12 +322,31 @@ describe('getSchoolMatches', () => {
       { seasonId: 'season-2', gameId: 'game-2', seasonName: '2026-27' },
     ]);
     mocks.getSchoolMatchRows.mockResolvedValue([row({ id: 'm', seasonId: 'season-1' })]);
-    mocks.getSeasonsWithRescheduleAllowanceUsed.mockResolvedValue(new Set(['season-2']));
+    mocks.getRescheduleAllowancesUsed.mockResolvedValue(new Set(['season-2']));
 
     const items = await load('stuy');
 
-    expect(mocks.getSeasonsWithRescheduleAllowanceUsed).toHaveBeenCalledWith('stuy', ['season-1', 'season-2']);
+    expect(mocks.getRescheduleAllowancesUsed).toHaveBeenCalledWith('stuy', ['season-1', 'season-2']);
     expect(items[0]).toMatchObject({ rescheduleAllowanceUsed: false });
+  });
+
+  it("looks the allowance up by the match's season and the school's own league", async () => {
+    mocks.getAuthorizedGameScopes.mockResolvedValue([{ seasonId: 'season-1', gameId: 'game-1', seasonName: '2026-27' }]);
+    mocks.getSchoolMatchRows.mockResolvedValue([
+      row({ id: 'jv', seasonId: 'season-1', division: 'Varsity', ownDivision: 'JV' }),
+      row({ id: 'varsity', seasonId: 'season-1', division: 'JV', ownDivision: 'Varsity' }),
+      row({ id: 'all', seasonId: 'season-1', division: 'All', ownDivision: 'All' }),
+    ]);
+    // Varsity is used; JV and All are not.
+    mocks.getRescheduleAllowancesUsed.mockResolvedValue(new Set(['season-1|Varsity']));
+
+    const items = await load('stuy');
+
+    expect(items.map((i) => [i.id, i.rescheduleAllowanceUsed])).toEqual([
+      ['jv', false],
+      ['varsity', true],
+      ['all', false],
+    ]);
   });
 
   it('gives a staff admin every season, unredacted', async () => {
@@ -342,11 +365,20 @@ describe('getSchoolMatches', () => {
   });
 });
 
+const LV = (used: boolean) => ({ league: 'Varsity', label: 'Varsity', used });
+const LJ = (used: boolean) => ({ league: 'JV', label: 'Junior Varsity', used });
+
 describe('getSchoolManagedSeasons', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.assertManagerForSchool.mockResolvedValue({});
-    mocks.getSeasonsWithRescheduleAllowanceUsed.mockResolvedValue(new Set());
+    mocks.getRescheduleAllowancesUsed.mockResolvedValue(new Set());
+    mocks.getSchoolLeaguesBySeason.mockResolvedValue(
+      new Map([
+        ['season-1', ['Varsity', 'JV']],
+        ['season-2', ['Varsity', 'JV']],
+      ])
+    );
   });
 
   async function load(schoolId: string) {
@@ -359,20 +391,20 @@ describe('getSchoolManagedSeasons', () => {
       { seasonId: 'season-1', seasonName: '2026-27', gameId: 'game-1' },
       { seasonId: 'season-2', seasonName: '2026-27', gameId: 'game-2' },
     ]);
-    mocks.getSeasonsWithRescheduleAllowanceUsed.mockResolvedValue(new Set(['season-2']));
+    mocks.getRescheduleAllowancesUsed.mockResolvedValue(new Set(['season-2|JV']));
 
     expect(await load('stuy')).toEqual([
-      { id: 'season-1', name: '2026-27', gameId: 'game-1', rescheduleAllowanceUsed: false },
-      { id: 'season-2', name: '2026-27', gameId: 'game-2', rescheduleAllowanceUsed: true },
+      { id: 'season-1', name: '2026-27', gameId: 'game-1', leagues: [LV(false), LJ(false)] },
+      { id: 'season-2', name: '2026-27', gameId: 'game-2', leagues: [LV(false), LJ(true)] },
     ]);
     expect(mocks.getSchoolMatchRows).not.toHaveBeenCalled();
-    expect(mocks.getSeasonsWithRescheduleAllowanceUsed).toHaveBeenCalledWith('stuy', ['season-1', 'season-2']);
+    expect(mocks.getRescheduleAllowancesUsed).toHaveBeenCalledWith('stuy', ['season-1', 'season-2']);
   });
 
   it('returns nothing when the manager has no managed season', async () => {
     mocks.getAuthorizedGameScopes.mockResolvedValue([]);
     expect(await load('stuy')).toEqual([]);
-    expect(mocks.getSeasonsWithRescheduleAllowanceUsed).not.toHaveBeenCalled();
+    expect(mocks.getRescheduleAllowancesUsed).not.toHaveBeenCalled();
   });
 
   it('returns nothing for a staff admin, who has no banner', async () => {
@@ -382,7 +414,7 @@ describe('getSchoolManagedSeasons', () => {
 
   it('hides the banner (returns nothing) when the allowance lookup fails, rather than showing an unverified count', async () => {
     mocks.getAuthorizedGameScopes.mockResolvedValue([{ seasonId: 'season-1', seasonName: '2026-27', gameId: 'game-1', readOnly: false }]);
-    mocks.getSeasonsWithRescheduleAllowanceUsed.mockRejectedValue(new Error('relation does not exist'));
+    mocks.getRescheduleAllowancesUsed.mockRejectedValue(new Error('relation does not exist'));
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(await load('stuy')).toEqual([]);
@@ -397,9 +429,9 @@ describe('getSchoolManagedSeasons', () => {
     ]);
 
     expect(await load('stuy')).toEqual([
-      { id: 'season-1', name: '2026-27', gameId: 'game-1', rescheduleAllowanceUsed: false },
+      { id: 'season-1', name: '2026-27', gameId: 'game-1', leagues: [LV(false), LJ(false)] },
     ]);
-    expect(mocks.getSeasonsWithRescheduleAllowanceUsed).toHaveBeenCalledWith('stuy', ['season-1']);
+    expect(mocks.getRescheduleAllowancesUsed).toHaveBeenCalledWith('stuy', ['season-1']);
   });
 
   it('returns nothing when every managed season is view-only', async () => {
@@ -407,6 +439,6 @@ describe('getSchoolManagedSeasons', () => {
       { seasonId: 'season-2', seasonName: '2025-26', gameId: 'game-2', readOnly: true },
     ]);
     expect(await load('stuy')).toEqual([]);
-    expect(mocks.getSeasonsWithRescheduleAllowanceUsed).not.toHaveBeenCalled();
+    expect(mocks.getRescheduleAllowancesUsed).not.toHaveBeenCalled();
   });
 });
