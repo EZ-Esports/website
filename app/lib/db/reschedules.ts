@@ -1,15 +1,19 @@
 import 'server-only';
-import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from './index';
 import * as schema from './schema';
+import { DIVISIONS, canonicalDivision, type CanonicalDivision } from './match-page';
 import {
+  allowanceKey,
   hasUsedRescheduleAllowance,
   type RescheduleRequestItem,
   type RescheduleStatus,
 } from '../reschedule-rules';
 
 const requesterSchool = alias(schema.schools, 'requester_school');
+const homeRoster = alias(schema.rosters, 'home_roster');
+const awayRoster = alias(schema.rosters, 'away_roster');
 
 /**
  * The most recent request for each match, with its proposed times. A match can have many
@@ -106,34 +110,69 @@ export async function getRescheduledFrom(matchIds: string[]): Promise<Map<string
 }
 
 /**
- * The seasons (of those given) in which a school has used up its reschedule allowance: its
- * requests in that season, cancelled ones excluded, reach `MAX_RESCHEDULE_REQUESTS_PER_SEASON`.
- * Same counting rule as the request action, which re-checks it under a lock before writing.
+ * The season + league buckets (of the seasons given) in which a school has used up its reschedule
+ * allowance, as `allowanceKey(seasonId, league)` entries. A bucket is used when the school's
+ * non-cancelled requests in that season, on matches where its own roster is in that league,
+ * reach `MAX_RESCHEDULE_REQUESTS_PER_LEAGUE`. Same counting rule as the request action, which
+ * re-checks it under a lock before writing.
  */
-export async function getSeasonsWithRescheduleAllowanceUsed(
+export async function getRescheduleAllowancesUsed(
   schoolId: string,
   seasonIds: string[]
 ): Promise<Set<string>> {
   const used = new Set<string>();
   if (seasonIds.length === 0) return used;
 
+  // Counted in JS rather than with GROUP BY: grouping on an expression that carries a bound
+  // parameter makes Postgres treat the select and group-by copies as different expressions.
   const rows = await db
     .select({
       seasonId: schema.matches.seasonId,
-      requests: sql<number>`count(*)::int`,
+      homeSchoolId: homeRoster.schoolId,
+      homeDivision: homeRoster.division,
+      awayDivision: awayRoster.division,
     })
     .from(schema.matchRescheduleRequests)
     .innerJoin(schema.matches, eq(schema.matchRescheduleRequests.matchId, schema.matches.id))
+    .innerJoin(homeRoster, eq(schema.matches.homeRosterId, homeRoster.id))
+    .innerJoin(awayRoster, eq(schema.matches.awayRosterId, awayRoster.id))
     .where(
       and(
         eq(schema.matchRescheduleRequests.requestedBySchoolId, schoolId),
         inArray(schema.matches.seasonId, seasonIds),
         ne(schema.matchRescheduleRequests.status, 'cancelled')
       )
-    )
-    .groupBy(schema.matches.seasonId);
+    );
+  const counts = new Map<string, number>();
   for (const row of rows) {
-    if (hasUsedRescheduleAllowance(Number(row.requests))) used.add(row.seasonId);
+    const league = canonicalDivision(row.homeSchoolId === schoolId ? row.homeDivision : row.awayDivision);
+    const key = allowanceKey(row.seasonId, league);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
   }
+  for (const [key, n] of counts) if (hasUsedRescheduleAllowance(n)) used.add(key);
   return used;
+}
+
+/**
+ * The leagues (canonical divisions) a school fields per season, from its rosters, in display
+ * order. Drives the allowance banner, so a season with no matches yet still shows each league.
+ */
+export async function getSchoolLeaguesBySeason(
+  schoolId: string,
+  seasonIds: string[]
+): Promise<Map<string, CanonicalDivision[]>> {
+  const bySeason = new Map<string, CanonicalDivision[]>();
+  if (seasonIds.length === 0) return bySeason;
+  const rows = await db
+    .select({ seasonId: schema.rosters.seasonId, division: schema.rosters.division })
+    .from(schema.rosters)
+    .where(and(eq(schema.rosters.schoolId, schoolId), inArray(schema.rosters.seasonId, seasonIds)));
+  for (const row of rows) {
+    const list = bySeason.get(row.seasonId) ?? [];
+    const league = canonicalDivision(row.division);
+    if (!list.includes(league)) list.push(league);
+    bySeason.set(row.seasonId, list);
+  }
+  for (const list of bySeason.values()) list.sort((a, b) => DIVISIONS.indexOf(a) - DIVISIONS.indexOf(b));
+  return bySeason;
 }

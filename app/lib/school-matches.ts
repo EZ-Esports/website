@@ -20,6 +20,11 @@ export interface SchoolMatchRow {
   homeScore: number | null;
   awayScore: number | null;
   division: string;
+  /**
+   * Canonical division of the viewing school's own roster in this match. It, not `division` (the
+   * home roster's), decides which league's reschedule allowance the match draws on (spec-072).
+   */
+  ownDivision: string;
   homeSchoolId: string;
   homeSchoolName: string;
   awaySchoolId: string;
@@ -49,7 +54,7 @@ export interface SchoolMatchItem {
   reschedule: RescheduleRequestItem | null;
   /** The time an accepted reschedule moved this match from (ISO), when one ever did. */
   rescheduledFrom: string | null;
-  /** The school has used its reschedule allowance for this match's season (see `MAX_RESCHEDULE_REQUESTS_PER_SEASON`). */
+  /** The school has used its reschedule allowance for this match's season and its own league (see `MAX_RESCHEDULE_REQUESTS_PER_LEAGUE`). */
   rescheduleAllowanceUsed?: boolean;
   /** Games attached from the game's own data (spec-038); 0 for a manually reported match. */
   gameCount: number;
@@ -65,8 +70,18 @@ export interface ManagedSeasonItem {
   id: string;
   name: string;
   gameId: string;
-  /** The school has used its reschedule allowance for this season. */
-  rescheduleAllowanceUsed: boolean;
+  /** One entry per league the school fields in this season, each with its own allowance (spec-072). */
+  leagues: ManagedSeasonLeague[];
+}
+
+/** One league's reschedule allowance in a season. */
+export interface ManagedSeasonLeague {
+  /** Canonical division: `Varsity`, `JV` or `All`. */
+  league: string;
+  /** Display label (`Junior Varsity`, not `JV`). */
+  label: string;
+  /** The school has used its reschedule allowance for this league. */
+  used: boolean;
 }
 
 export interface PendingResultItem {
@@ -119,7 +134,7 @@ export function toSchoolMatchItem(
  * Whether the portal offers "Request reschedule" on this match: it must still be scheduled and
  * not started, be between two different schools, have no open request, the match must not
  * already have been moved by an approved request, and the school must not have used its
- * reschedule allowance for the season. Season view-only state is the caller's to apply (it is
+ * reschedule allowance for the match's league this season. Season view-only state is the caller's to apply (it is
  * per game); the server re-checks everything regardless.
  */
 export function canRequestReschedule(

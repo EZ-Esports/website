@@ -71,7 +71,7 @@ vi.mock('@/app/lib/db', () => ({ db: mocks.db }));
 vi.mock('next/cache', () => ({ updateTag: mocks.updateTag, revalidatePath: mocks.revalidatePath }));
 vi.mock('../manager-auth', () => ({ assertManagerForSchoolGame: mocks.assertManagerForSchoolGame }));
 
-import { outdatedTimeMessage, MAX_RESCHEDULE_REQUESTS_PER_SEASON } from '@/app/lib/reschedule-rules';
+import { outdatedTimeMessage, MAX_RESCHEDULE_REQUESTS_PER_LEAGUE } from '@/app/lib/reschedule-rules';
 import {
   cancelReschedule,
   counterReschedule,
@@ -91,6 +91,8 @@ const match = (over: Record<string, unknown> = {}) => ({
   scheduledAt: MATCH_AT,
   homeSchoolId: 'school-a',
   awaySchoolId: 'school-b',
+  homeDivision: 'A',
+  awayDivision: 'A',
   homeMemberId: 'member-a',
   awayMemberId: 'member-b',
   ...over,
@@ -184,7 +186,7 @@ describe('requestReschedule', () => {
 
     it('is exempt from the one-request-per-season limit', async () => {
       asStaff();
-      mocks.queue.push([match()], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_SEASON }], [{ id: 'req-1' }], []);
+      mocks.queue.push([match()], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_LEAGUE }], [{ id: 'req-1' }], []);
       expect(await requestReschedule(params)).toEqual({ success: true });
     });
 
@@ -204,7 +206,7 @@ describe('requestReschedule', () => {
   });
 
   it('keeps the limit for a manager', async () => {
-    mocks.queue.push([match()], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_SEASON }]);
+    mocks.queue.push([match()], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_LEAGUE }]);
     expect((await requestReschedule(params)).error).toMatch(/already used/);
   });
 
@@ -283,12 +285,34 @@ describe('requestReschedule', () => {
     expect(mocks.inserted[0][0]).toMatchObject({ isLate: true });
   });
 
-  it('refuses a second request from the school in the same season, and writes nothing', async () => {
-    mocks.queue.push([match()], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_SEASON }]);
+  it("names the league of the requesting school's own roster, not the opponent's", async () => {
+    // school-a (home) plays JV against school-b's Varsity roster: the request draws on JV.
+    mocks.queue.push([match({ homeDivision: 'B', awayDivision: 'A' })], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_LEAGUE }]);
+    expect((await requestReschedule(params)).error).toBe(
+      'Your school has already used its one Junior Varsity reschedule for this season.'
+    );
+    // The same fixture from the away side is a Varsity request for school-b.
+    mocks.queue.push([match({ homeDivision: 'B', awayDivision: 'A' })], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_LEAGUE }]);
+    asManager();
+    expect((await requestReschedule({ ...params, schoolId: 'school-b' })).error).toMatch(/one Varsity reschedule/);
+  });
+
+  it('treats an undivided All field as its own league', async () => {
+    mocks.queue.push([match({ homeDivision: 'All', awayDivision: 'All' })], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_LEAGUE }]);
+    expect((await requestReschedule(params)).error).toMatch(/one All reschedule/);
+  });
+
+  it('allows a request in a league with no request yet (the count is per league)', async () => {
+    mocks.queue.push([match({ homeDivision: 'JV' })], [], [{ used: 0 }], [{ id: 'req-1' }], []);
+    expect(await requestReschedule(params)).toEqual({ success: true });
+  });
+
+  it('refuses a second request from the school in the same season and league, and writes nothing', async () => {
+    mocks.queue.push([match()], [], [{ used: MAX_RESCHEDULE_REQUESTS_PER_LEAGUE }]);
     const result = await requestReschedule(params);
     expect(result).toEqual({
       success: false,
-      error: 'Your school has already used its one reschedule for this season.',
+      error: 'Your school has already used its one Varsity reschedule for this season.',
     });
     expect(mocks.inserted).toEqual([]);
   });

@@ -7,6 +7,7 @@
  * original date" (nothing records that). There is no staff review step: an accepted time moves
  * the match at once (spec-054), and staff can still edit a match's time directly.
  */
+import { divisionLabel } from './db/match-page';
 
 /** A request made with less notice than this is "late": the opposing team may decline at will. */
 export const LATE_REQUEST_WINDOW_MS = 72 * 60 * 60 * 1000;
@@ -27,11 +28,19 @@ export const MAX_PROPOSED_TIMES = 5;
 export const MAX_REASON_LENGTH = 500;
 
 /**
- * How many reschedule requests a school may make per season, across all of its matches. Counts
- * the school's own requests that were not cancelled (open, approved and declined ones all count);
- * the opponent's answers and staff edits do not. Enforced server-side in `requestReschedule`.
+ * How many reschedule requests a school may make per season per league (Varsity, JV, or the
+ * undivided `All` field), across all of that league's matches. Counts the school's own requests
+ * that were not cancelled (open, approved and declined ones all count); the opponent's answers and
+ * staff edits do not. The league is the division of the requesting school's own roster in the
+ * match. Enforced server-side in `requestReschedule` (spec-072, which supersedes spec-039's
+ * one-per-season rule).
  */
-export const MAX_RESCHEDULE_REQUESTS_PER_SEASON = 1;
+export const MAX_RESCHEDULE_REQUESTS_PER_LEAGUE = 1;
+
+/** Key identifying one school-season-league allowance bucket; shared by the DB lookup and the portal. */
+export function allowanceKey(seasonId: string, league: string): string {
+  return `${seasonId}|${league}`;
+}
 
 export const RESCHEDULE_STATUSES = [
   'pending_opponent',
@@ -62,16 +71,17 @@ export function isOpenStatus(status: RescheduleStatus): boolean {
   return OPEN_RESCHEDULE_STATUSES.includes(status);
 }
 
-/** True once a school's requests this season (see `MAX_RESCHEDULE_REQUESTS_PER_SEASON`) reach the limit. */
+/** True once a school's requests in one league this season (see `MAX_RESCHEDULE_REQUESTS_PER_LEAGUE`) reach the limit. */
 export function hasUsedRescheduleAllowance(requestsThisSeason: number): boolean {
-  return requestsThisSeason >= MAX_RESCHEDULE_REQUESTS_PER_SEASON;
+  return requestsThisSeason >= MAX_RESCHEDULE_REQUESTS_PER_LEAGUE;
 }
 
-/** The refusal shown when a school has used its allowance for the season. */
-export function rescheduleAllowanceMessage(): string {
-  return MAX_RESCHEDULE_REQUESTS_PER_SEASON === 1
-    ? 'Your school has already used its one reschedule for this season.'
-    : `Your school has already used its ${MAX_RESCHEDULE_REQUESTS_PER_SEASON} reschedules for this season.`;
+/** The refusal shown when a school has used its allowance for one league this season. */
+export function rescheduleAllowanceMessage(league: string): string {
+  const label = divisionLabel(league);
+  return MAX_RESCHEDULE_REQUESTS_PER_LEAGUE === 1
+    ? `Your school has already used its one ${label} reschedule for this season.`
+    : `Your school has already used its ${MAX_RESCHEDULE_REQUESTS_PER_LEAGUE} ${label} reschedules for this season.`;
 }
 
 /** True when `date` falls on MATCH_START_TIME_ET in America/New_York (EST or EDT). */
