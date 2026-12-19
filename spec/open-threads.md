@@ -6,6 +6,12 @@ Resolved items are deleted, not struck through: their history lives in [timeline
 
 ---
 
+## Contact details (spec-075)
+
+- **Two published contact addresses.** The site, including `/contact`, uses `info@ezesports.org`; the Student Handbook text (`app/lib/handbook-pages.ts`) lists `ezesportsleague@gmail.com`. Ask the user which is current.
+
+---
+
 ## Environment and backups
 
 - **Production is the only environment.** `.env` `DATABASE_URL` is live Supabase. No staging DB, no staging Vercel project. Seed/migrate guards (`assertSeedTargetAllowed`, `requireFreshBackup`) mitigate operator error; they do not create a safe playground. Test against a local Postgres with an explicit URL (`CLAUDE.md`). Gold upserts but still **prunes** archive-keyed matches/standings — operator discipline required.

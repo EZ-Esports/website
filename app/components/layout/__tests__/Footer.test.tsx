@@ -21,7 +21,7 @@ describe('Footer', () => {
 
     expect(columns).toEqual([
       ['Who We Are', ['About /about', 'Leadership /leadership', 'News /news', 'Gallery /gallery', 'Sponsors /sponsors']],
-      ['Get Involved', ['Apply to Play /apply', 'Careers /careers']],
+      ['Get Involved', ['Apply to Play /apply', 'Careers /careers', 'Contact /contact']],
       ['Competition', ['Archives /archives', 'League Rules /rules', 'Student Handbook /handbook']],
       ['Legal', ['Privacy Policy /privacy', 'Terms of Service /terms']],
       ['Portals', ['Manager Portal /portal', 'Staff Login /login']],

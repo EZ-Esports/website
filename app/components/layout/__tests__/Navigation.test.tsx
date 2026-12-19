@@ -16,7 +16,7 @@ afterEach(() => {
 const supportTab = () => screen.getByRole('link', { name: 'Support EZE' });
 
 describe('Navigation', () => {
-  it('has two menus and a direct Support EZE link', () => {
+  it('has two menus and direct Support EZE and Contact links', () => {
     render(<Navigation />);
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Competition', 'About']);
     expect(supportTab()).toHaveAttribute('href', '/sponsors');
@@ -84,6 +84,18 @@ describe('Navigation', () => {
     expect(supportTab()).toHaveClass('text-accent');
     expect(supportTab()).not.toHaveClass('text-white');
     expect(screen.getByRole('button', { name: 'About' })).toHaveClass('text-white');
+  });
+
+  it('marks the Contact tab as current only on /contact', () => {
+    const { rerender } = render(<Navigation />);
+    const contact = () => screen.getByRole('link', { name: 'Contact' });
+    expect(contact()).toHaveAttribute('href', '/contact');
+    expect(contact()).not.toHaveAttribute('aria-current');
+
+    route.pathname = '/contact';
+    rerender(<Navigation />);
+    expect(contact()).toHaveAttribute('aria-current', 'page');
+    expect(supportTab()).not.toHaveAttribute('aria-current');
   });
 
   it('calls onNavigate when the Support EZE link is pressed, so the mobile drawer closes', async () => {

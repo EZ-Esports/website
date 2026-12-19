@@ -29,6 +29,7 @@ export const ROUTES = {
   rules: '/rules',
   handbook: '/handbook',
   terms: '/terms',
+  contact: '/contact',
 } as const;
 
 export const getLeadershipRoute = (year: string): string => `${ROUTES.leadership}/${year}`;
@@ -280,6 +281,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavigationItem[] }[] = [
     links: [
       { label: 'Apply to Play', href: ROUTES.apply },
       { label: 'Careers', href: ROUTES.careers },
+      { label: 'Contact', href: ROUTES.contact },
     ],
   },
   {
