@@ -260,24 +260,54 @@ export const SOCIAL_LINKS: SocialLink[] = [
   { platform: 'twitter', url: 'https://x.com/ezesportsleague', label: 'Twitter' },
   { platform: 'youtube', url: 'https://www.youtube.com/channel/UCs6cNSviggm11aZwfV8XrAg', label: 'YouTube' },
   { platform: 'twitch', url: 'https://www.twitch.tv/ezesportsNYC', label: 'Twitch' },
+  { platform: 'linkedin', url: 'https://www.linkedin.com/company/nyc-ez-esports/posts/?feedView=all', label: 'LinkedIn' },
 ];
 
-export const FOOTER_LINKS = [
-  { label: 'Apply', href: '/apply' },
-  { label: 'Careers', href: '/careers' },
-  { label: 'News', href: '/news' },
-  { label: 'Leadership', href: '/leadership' },
-  { label: 'Gallery', href: '/gallery' },
-  { label: 'Sponsors', href: '/sponsors' },
-  { label: 'About', href: '/about' },
-  { label: 'Archives', href: '/archives' },
-  { label: 'League Rules', href: '/rules' },
-  { label: 'Student Handbook', href: '/handbook' },
-  { label: 'Privacy Policy', href: '/privacy' },
-  { label: 'Terms of Service', href: '/terms' },
-  { label: 'Manager Portal', href: '/portal' },
-  { label: 'Staff Login', href: '/login' },
-] as const;
+/** Footer columns. The first three follow the header nav tabs (spec-074). */
+export const FOOTER_COLUMNS: { title: string; links: NavigationItem[] }[] = [
+  {
+    title: 'Who We Are',
+    links: [
+      { label: 'About', href: ROUTES.about },
+      { label: 'Leadership', href: ROUTES.leadership },
+      { label: 'News', href: ROUTES.news },
+      { label: 'Gallery', href: ROUTES.gallery },
+      { label: 'Sponsors', href: ROUTES.sponsors },
+    ],
+  },
+  {
+    title: 'Get Involved',
+    links: [
+      { label: 'Apply to Play', href: ROUTES.apply },
+      { label: 'Careers', href: ROUTES.careers },
+    ],
+  },
+  {
+    title: 'Competition',
+    links: [
+      { label: 'Archives', href: ROUTES.archives },
+      { label: 'League Rules', href: ROUTES.rules },
+      { label: 'Student Handbook', href: ROUTES.handbook },
+    ],
+  },
+  {
+    title: 'Portals',
+    links: [
+      { label: 'Manager Portal', href: '/portal' },
+      { label: 'Staff Login', href: '/login' },
+    ],
+  },
+];
+
+export const FOOTER_LEGAL_LINKS: NavigationItem[] = [
+  { label: 'Privacy Policy', href: ROUTES.privacy },
+  { label: 'Terms of Service', href: ROUTES.terms },
+];
+
+export const FOOTER_LINKS: NavigationItem[] = [
+  ...FOOTER_COLUMNS.flatMap((column) => column.links),
+  ...FOOTER_LEGAL_LINKS,
+];
 
 // ============================================================================
 // Component-Specific Constants

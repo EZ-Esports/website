@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { SiDiscord, SiInstagram, SiX, SiYoutube, SiTwitch } from 'react-icons/si';
+import { SiDiscord, SiInstagram, SiX, SiYoutube, SiTwitch, SiLinkedin } from 'react-icons/si';
 import type { IconType } from 'react-icons';
 import { SOCIAL_LINKS } from '@/app/lib/constants';
 import type { SocialLink } from '@/app/types';
@@ -10,6 +10,7 @@ const PLATFORM_ICONS: Record<SocialLink['platform'], IconType> = {
   twitter: SiX,
   youtube: SiYoutube,
   twitch: SiTwitch,
+  linkedin: SiLinkedin,
 };
 
 interface SocialLinksProps {
@@ -23,7 +24,7 @@ export default function SocialLinks({ className, iconClassName }: SocialLinksPro
     'w-10 h-10 rounded-full bg-surface-raised border border-line/80 flex items-center justify-center text-foreground-secondary hover:text-on-accent hover:border-transparent hover:bg-accent hover:scale-110 hover:shadow-lg hover:shadow-accent/20 transition-all duration-300';
 
   return (
-    <div className={className ?? 'flex justify-center items-center gap-4'}>
+    <div className={className ?? 'flex flex-wrap justify-center items-center gap-2 sm:gap-4'}>
       {SOCIAL_LINKS.map((social) => {
         const Icon = PLATFORM_ICONS[social.platform];
         return (

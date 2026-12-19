@@ -1,41 +1,69 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { FOOTER_LINKS, SITE_CONFIG } from '@/app/lib/constants';
+import { FOOTER_COLUMNS, FOOTER_LEGAL_LINKS, SITE_CONFIG } from '@/app/lib/constants';
 import SocialLinks from '@/app/components/ui/SocialLinks';
+
+const LINK_CLASS =
+  'inline-flex items-center hover:text-accent transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50';
 
 export default function Footer() {
   return (
-    <footer className="bg-surface-sunken border-t border-line/80 text-foreground-secondary">
-      <div className="container mx-auto px-4 py-12">
-        {/* Powered by section */}
-        <div className="text-center mb-6">
-          <p className="text-sm tracking-wide font-medium text-foreground-muted">
-            Powered by <span className="text-foreground font-bold hover:text-accent transition-colors">{SITE_CONFIG.company}</span>
-          </p>
+    <footer className="bg-surface-sunken text-foreground-secondary">
+      <div className="h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" aria-hidden="true" />
+      <div className="container mx-auto max-w-6xl px-6 pt-10 pb-6">
+        <div className="flex flex-col gap-8 lg:flex-row lg:justify-between lg:gap-16">
+          {/* Brand and socials */}
+          <div className="flex flex-col items-center gap-4 lg:items-start">
+            <Image
+              src="/images/logos/wordmark.png"
+              alt={SITE_CONFIG.company}
+              width={160}
+              height={48}
+              className="h-10 w-auto select-none"
+              draggable={false}
+            />
+            <SocialLinks
+              className="flex flex-wrap justify-center gap-2"
+              iconClassName="w-10 h-10 rounded-full bg-surface-raised border border-line/80 flex items-center justify-center text-foreground-secondary hover:text-on-accent hover:border-transparent hover:bg-accent transition-colors duration-300"
+            />
+          </div>
+
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-x-6 gap-y-6 sm:flex sm:justify-between lg:flex-1 lg:max-w-2xl"
+          >
+            {FOOTER_COLUMNS.map((column) => (
+              <div key={column.title}>
+                <h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">{column.title}</h2>
+                <ul>
+                  {column.links.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className={`${LINK_CLASS} min-h-[44px] md:min-h-8 text-sm`}>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
 
-        {/* Footer links */}
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 mb-8 max-w-4xl mx-auto">
-          {FOOTER_LINKS.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className="text-sm hover:text-accent transition-all focus:outline-none focus:ring-2 focus:ring-accent/50 focus:ring-offset-2 focus:ring-offset-surface-sunken rounded px-1 cursor-pointer"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <div className="mt-8 flex flex-col items-center gap-2 border-t border-line/60 pt-4 text-xs sm:flex-row sm:justify-between">
+          <p>© {new Date().getFullYear()} EZ Esports. All rights reserved.</p>
+          <ul className="flex gap-5">
+            {FOOTER_LEGAL_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className={`${LINK_CLASS} min-h-[44px] md:min-h-8`}>
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
-
-        {/* Divider */}
-        <div className="w-16 h-0.5 bg-line mx-auto mb-8 rounded-full" />
-
-        {/* Social icons */}
-        <SocialLinks />
-
-        <p className="text-center text-xs text-foreground-secondary mt-6">© {new Date().getFullYear()} EZ Esports. All rights reserved.</p>
 
         {/* IP & Trademark disclaimer */}
-        <p className="text-center text-[11px] leading-relaxed text-foreground-muted mt-3 max-w-3xl mx-auto text-balance">
+        <p className="mt-2 text-center text-[11px] leading-relaxed text-foreground-muted text-balance sm:text-left">
           EZ Esports is a student-run, non-profit high-school league and is not
           affiliated with, endorsed by, or sponsored by any game publisher. All
           game titles, logos, artwork, and associated trademarks are property of
@@ -45,4 +73,3 @@ export default function Footer() {
     </footer>
   );
 }
-

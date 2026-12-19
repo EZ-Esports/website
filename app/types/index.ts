@@ -13,7 +13,7 @@ export interface Image {
 }
 
 export interface SocialLink {
-  platform: 'discord' | 'instagram' | 'twitter' | 'youtube' | 'twitch';
+  platform: 'discord' | 'instagram' | 'twitter' | 'youtube' | 'twitch' | 'linkedin';
   url: string;
   label: string;
 }
