@@ -119,8 +119,10 @@ describe('Sponsors page', () => {
     expect(html).toContain('Become a sponsor');
     expect(html).toContain('href="#tiers"');
     expect(html).toContain('See your impact');
-    expect(html).toContain('href="#impact-stats"');
-    expect(html).toMatch(/<dl id="impact-stats" class="scroll-mt-\[89px\] lg:\[@media\(min-height:1067px\)\]:scroll-mt-\[289px\] /);
+    expect(html).toContain('href="#your-impact"');
+    // The marker sits at the top of the impact + spotlight wrapper, moving down on short desktops.
+    expect(html).toMatch(/<div class="relative"><span id="your-impact" class="[^"]*scroll-mt-\[89px\] lg:top-\[max\(0px,calc\(100%-100vh\+89px\)\)\]"/);
+    expect(html.indexOf('id="your-impact"')).toBeLessThan(html.indexOf('id="impact"'));
     expect(html).toMatch(/<section id="tiers"[^>]*class="[^"]*scroll-mt-\[89px\]/);
     expect(html).not.toMatch(/tabindex="-1"/i);
     expect(html).not.toContain('Ways to support');

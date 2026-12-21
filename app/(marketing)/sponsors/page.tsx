@@ -11,6 +11,7 @@ import CountUp from './CountUp';
 import { PHOTOS } from './photos';
 import SponsorPhotoImage from './SponsorPhotoImage';
 import { getImpactStats } from './impact-stats';
+import NativeHashLink from './NativeHashLink';
 
 export const metadata: Metadata = {
   title: 'Sponsors & Partners | EZ Esports',
@@ -29,12 +30,14 @@ const CONTACT_EMAIL = mailto('Sponsoring EZ Esports');
  */
 const ANCHOR_TARGET = 'scroll-mt-[89px]';
 /**
- * "See your impact" targets the stats grid so it is never under the header.
- * On a desktop tall enough to fit the impact band and the spotlight together
- * (978 px of content under the 89 px header), the offset grows by the 200 px
- * above the grid so the whole impact band, heading included, shows instead.
+ * Where "See your impact" lands: an invisible marker in a wrapper around the
+ * impact band and the spotlight. It sits at the wrapper's top, so both whole
+ * sections show under the 89 px header. On a desktop too short for both, it
+ * moves down so the wrapper's bottom meets the bottom of the screen and the
+ * spotlight's buttons are never cut off. Phones land on the impact band's top.
  */
-const IMPACT_STATS_TARGET = 'scroll-mt-[89px] lg:[@media(min-height:1067px)]:scroll-mt-[289px]';
+const IMPACT_VIEW_MARKER =
+  'pointer-events-none absolute left-0 top-0 h-px w-px scroll-mt-[89px] lg:top-[max(0px,calc(100%-100vh+89px))]';
 
 const TIER_FEATURES = [
   { label: 'Logo on website', platinum: true, gold: true, community: true },
@@ -136,6 +139,7 @@ export default async function SponsorsPage() {
                 city&apos;s next generation of competitive gaming.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
+                <NativeHashLink>
                 <CutCTA href="#tiers" className="group uppercase tracking-wider">
                   Become a sponsor
                   <FiArrowDown
@@ -143,9 +147,12 @@ export default async function SponsorsPage() {
                     aria-hidden="true"
                   />
                 </CutCTA>
-                <CutCTA href="#impact-stats" variant="outline" className="uppercase tracking-wider">
-                  See your impact
-                </CutCTA>
+                </NativeHashLink>
+                <NativeHashLink>
+                  <CutCTA href="#your-impact" variant="outline" className="uppercase tracking-wider">
+                    See your impact
+                  </CutCTA>
+                </NativeHashLink>
               </div>
               {sponsors.length > 0 && (
                 <p className="mt-8 text-sm font-extrabold uppercase tracking-widest text-foreground sm:text-base">
@@ -185,11 +192,13 @@ export default async function SponsorsPage() {
         )}
       </div>
 
+      <div className="relative">
+      <span id="your-impact" className={IMPACT_VIEW_MARKER} aria-hidden="true" />
       {/* 2. Impact: the league's reach (About's published figures plus completed school years), one row of numbers. */}
       <section id="impact" aria-labelledby="impact-heading" className="border-b border-line bg-surface-sunken">
-        <div className="container mx-auto max-w-6xl px-4 py-12 md:py-14">
+        <div className="container mx-auto max-w-6xl px-4 py-8">
           {/* The stats grid stays outside the reveal: it is the "See your impact" anchor, and a transform on it would shift where the jump lands. */}
-          <div className="sponsors-reveal mb-8">
+          <div className="sponsors-reveal mb-5">
             <Eyebrow className="mb-3 block">The league today</Eyebrow>
             <h2 id="impact-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
               Your support lands <span className="text-accent">here</span>
@@ -198,9 +207,9 @@ export default async function SponsorsPage() {
               Student-founded in 2021. Still student-run, in all five boroughs.
             </p>
           </div>
-          <dl id="impact-stats" className={`${IMPACT_STATS_TARGET} grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none`}>
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
             {stats.map((stat) => (
-              <div key={stat.label} className="relative flex flex-col bg-surface-sunken p-5 sm:p-7">
+              <div key={stat.label} className="relative flex flex-col bg-surface-sunken p-5">
                 <span className="absolute inset-x-0 top-0 h-[3px] bg-accent" aria-hidden="true" />
                 <dt className="order-2 mt-2 text-xs font-bold uppercase tracking-wider text-foreground">
                   {stat.label}
@@ -217,7 +226,7 @@ export default async function SponsorsPage() {
 
       {/* 3. Spotlight: the people the money reaches, told mostly in photos. */}
       <section id="students" aria-labelledby="students-heading" className="border-b border-line">
-        <div className="container mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:py-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+        <div className="container mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
           <div className="sponsors-reveal">
             <div className="relative">
               <div className="grid grid-cols-3 grid-rows-2 gap-3">
@@ -266,6 +275,7 @@ export default async function SponsorsPage() {
           </div>
         </div>
       </section>
+      </div>
 
       {/* 4. Who you reach: the published outcome figures over a full-bleed crowd photo. */}
       <section id="reach" aria-labelledby="reach-heading" className="relative isolate overflow-clip border-b border-line">
