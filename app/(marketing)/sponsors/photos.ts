@@ -24,10 +24,10 @@ const ALT: Record<PhotoSlug, string> = {
   'watching-round': 'Students crowding around a monitor to watch a Valorant round',
   'team-rows': 'A large group of players standing and kneeling between rows of gaming stations',
   'street-selfie': 'Students taking a group selfie on a city street at night',
-  'over-shoulder': 'Students watching a match over a player’s shoulder',
+  'league-wall': 'Friends posing together in front of a League of Legends wall',
   competing: 'Rows of students competing side by side',
   'arena-group': 'A big group of students posing together in an esports arena',
-  'liu-arena': 'Students cheering with framed photos of friends at the Long Island University esports arena',
+  'liu-arena': 'Students posing with photo signs in the Long Island University esports arena',
 };
 
 const bySlug = Object.fromEntries(
@@ -39,7 +39,7 @@ export const PHOTOS = {
   watchingRound: bySlug['watching-round'],
   teamRows: bySlug['team-rows'],
   streetSelfie: bySlug['street-selfie'],
-  overShoulder: bySlug['over-shoulder'],
+  leagueWall: bySlug['league-wall'],
   competing: bySlug.competing,
   arenaGroup: bySlug['arena-group'],
   liuArena: bySlug['liu-arena'],

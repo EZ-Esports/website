@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FiArrowDown, FiArrowRight, FiMail } from 'react-icons/fi';
+import { FiArrowDown, FiArrowRight } from 'react-icons/fi';
 import { Eyebrow, SectionHeader } from '@/app/components/ui/SectionHeader';
 import CutCTA from '@/app/components/ui/CutCTA';
-import ScrollReveal from '@/app/components/ui/ScrollReveal';
 import { getCachedSponsors } from '@/app/lib/db/queries';
 import { ROUTES } from '@/app/lib/constants';
 import SponsorMarquee from './SponsorMarquee';
@@ -12,6 +11,7 @@ import CountUp from './CountUp';
 import GlideCTA from './GlideCTA';
 import { PHOTOS } from './photos';
 import SponsorPhotoImage from './SponsorPhotoImage';
+import Reveal from './Reveal';
 import { getImpactStats } from './impact-stats';
 
 export const metadata: Metadata = {
@@ -44,14 +44,13 @@ const TIER_FEATURES = [
 const AUDIENCE_FACTS = [
   { value: '47%', label: 'first-generation college students' },
   { value: '71%', label: 'in Honors, IB or AP courses' },
-  { value: '1/3', label: 'of student staff go to top-25 universities' },
+  { value: '1/3', label: 'of student staff are accepted into top-25 universities' },
   { value: '85%', label: 'student-run, with no paid staff' },
 ];
 
 /**
  * Things a partner can pay for. No prices are published for these, so each
- * card names what the money does and the tier perk it pairs with, and opens
- * an email about that one thing.
+ * card names what the money does and the tier perk it pairs with.
  */
 const OPPORTUNITIES = [
   {
@@ -140,7 +139,7 @@ export default async function SponsorsPage() {
                 </GlideCTA>
               </div>
               {sponsors.length > 0 && (
-                <p className="mt-8 text-sm font-extrabold uppercase tracking-widest text-foreground-muted sm:text-base">
+                <p className="mt-8 text-sm font-extrabold uppercase tracking-widest text-foreground sm:text-base">
                   Join others in supporting EZ Esports
                 </p>
               )}
@@ -185,15 +184,13 @@ export default async function SponsorsPage() {
         className={`border-b border-line bg-surface-sunken ${GLIDE_TARGET}`}
       >
         <div className="container mx-auto max-w-6xl px-4 py-14 md:py-20">
-          <ScrollReveal>
-            <div className="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <div>
-                <Eyebrow className="mb-3 block">The league today</Eyebrow>
-                <h2 id="impact-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-                  Your support lands <span className="text-accent">here</span>
-                </h2>
-              </div>
-              <p className="max-w-sm text-sm leading-relaxed text-foreground-secondary sm:text-base">
+          <Reveal>
+            <div className="mb-10">
+              <Eyebrow className="mb-3 block">The league today</Eyebrow>
+              <h2 id="impact-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+                Your support lands <span className="text-accent">here</span>
+              </h2>
+              <p className="mt-3 max-w-xl leading-relaxed text-foreground-secondary">
                 Student-founded in 2021. Still student-run, in all five boroughs.
               </p>
             </div>
@@ -211,41 +208,46 @@ export default async function SponsorsPage() {
                 </div>
               ))}
             </dl>
-          </ScrollReveal>
+          </Reveal>
         </div>
       </section>
 
       {/* 3. Spotlight: the people the money reaches, told mostly in photos. */}
       <section id="students" aria-labelledby="students-heading" className="border-b border-line">
         <div className="container mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-          <ScrollReveal direction="right">
+          <Reveal>
             <div className="relative">
               <div className="grid grid-cols-3 grid-rows-2 gap-3">
-                <div className="col-span-2 row-span-2 overflow-hidden rounded-2xl border border-line">
-                  <SponsorPhotoImage photo={PHOTOS.competing} width={1280} className="h-full w-full object-cover" />
+                <div className="relative col-span-2 row-span-2 overflow-hidden rounded-2xl border border-line">
+                  <SponsorPhotoImage photo={PHOTOS.competing} sizes="(min-width: 1024px) 420px, 66vw" className="h-full w-full object-cover" />
+                  {/*
+                    The site's cut-corner shape (CutCTA's clip) as a solid pink
+                    block sitting flush in the photo's bottom-left corner: no
+                    border, no shadow, no floating card. The photo's own
+                    rounding clips its outer corner.
+                  */}
+                  <p
+                    className="absolute bottom-0 left-0 flex items-baseline gap-2 bg-accent py-2 pl-3 pr-6 text-on-accent [clip-path:polygon(0_0,calc(100%-14px)_0,100%_14px,100%_100%,0_100%)] sm:py-3 sm:pl-4 sm:pr-8"
+                    aria-hidden="true"
+                  >
+                    <span className="text-xl font-black leading-none min-[400px]:text-2xl sm:text-4xl">200+</span>
+                    <span className="whitespace-nowrap text-[10px] font-extrabold uppercase leading-tight tracking-wider min-[400px]:text-[11px] sm:text-xs">
+                      sign-ups, week one
+                    </span>
+                  </p>
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-line">
-                  <SponsorPhotoImage photo={PHOTOS.overShoulder} width={640} className="h-full w-full object-cover" />
+                  <SponsorPhotoImage photo={PHOTOS.leagueWall} width={640} className="h-full w-full object-cover" />
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-line">
                   <SponsorPhotoImage photo={PHOTOS.streetSelfie} width={640} className="h-full w-full object-cover" />
                 </div>
               </div>
-              {/* Below the photos on phones, where an overlay would hide too much; overlapping their corner from sm up. */}
-              <div
-                className="mt-3 flex items-center gap-3 rounded-xl border border-accent/40 bg-surface-raised px-4 py-3 sm:absolute sm:-bottom-5 sm:left-6 sm:mt-0 sm:block sm:max-w-[15rem] sm:px-5 sm:py-4 sm:shadow-2xl sm:shadow-black/50"
-                aria-hidden="true"
-              >
-                <p className="text-2xl font-black text-accent sm:text-4xl">200+</p>
-                <p className="text-xs font-bold uppercase tracking-wider text-foreground-secondary">
-                  Sign-ups in week one, at one school
-                </p>
-              </div>
             </div>
-          </ScrollReveal>
+          </Reveal>
 
-          <ScrollReveal>
-            <div className="sm:pt-6 lg:pt-0">
+          <Reveal>
+            <div>
               <Eyebrow className="mb-3 block">Meet the students you&apos;re supporting</Eyebrow>
               <h2 id="students-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
                 Built by students who <span className="text-accent">wanted to play</span>
@@ -273,81 +275,64 @@ export default async function SponsorsPage() {
                 </Link>
               </div>
             </div>
-          </ScrollReveal>
+          </Reveal>
         </div>
       </section>
 
       {/* 4. Who you reach: the published outcome figures over a full-bleed crowd photo. */}
       <section id="reach" aria-labelledby="reach-heading" className="relative isolate overflow-hidden border-b border-line">
-        <SponsorPhotoImage photo={PHOTOS.packedArena} width={1280} fill decorative className="-z-10 object-cover object-center" />
+        <SponsorPhotoImage photo={PHOTOS.packedArena} sizes="100vw" fill decorative className="-z-10 object-cover object-center" />
         <div
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-surface via-surface/85 to-surface/40"
+          className="absolute inset-0 -z-10 bg-surface/85 lg:bg-transparent lg:bg-gradient-to-r lg:from-surface lg:via-surface/85 lg:to-surface/40"
           aria-hidden="true"
         />
         <div className="container mx-auto max-w-6xl px-4 py-20 md:py-28">
-          <ScrollReveal>
+          <Reveal>
             <Eyebrow className="mb-3 block">Who you reach</Eyebrow>
             <h2 id="reach-heading" className="max-w-xl text-3xl font-black tracking-tight text-foreground sm:text-5xl">
               Ambitious students, <span className="text-accent">before anyone else</span> meets them
             </h2>
-          </ScrollReveal>
+          </Reveal>
           <dl className="mt-12 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
             {AUDIENCE_FACTS.map((fact, i) => (
-              <ScrollReveal key={fact.value} delay={i * 0.08}>
-                <div className="flex flex-col border-l-2 border-accent pl-4">
-                  <dt className="order-2 mt-1 text-sm leading-snug text-foreground-secondary">{fact.label}</dt>
-                  <dd className="order-1 text-4xl font-black text-foreground sm:text-6xl">{fact.value}</dd>
-                </div>
-              </ScrollReveal>
+              <Reveal key={fact.value} delay={i * 0.08} className="flex flex-col border-l-2 border-accent pl-4">
+                <dt className="order-2 mt-1 text-sm leading-snug text-foreground-secondary">{fact.label}</dt>
+                <dd className="order-1 text-4xl font-black text-foreground sm:text-6xl">{fact.value}</dd>
+              </Reveal>
             ))}
           </dl>
         </div>
       </section>
 
-      {/* 5. Fund something specific: photo cards, each opening an email about that one thing. */}
+      {/* 5. What you'll be funding: three static photo cards. */}
       <section id="fund" aria-labelledby="fund-heading" className="border-b border-line">
         <div className="container mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <ScrollReveal>
-            <div className="mb-12 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <div>
-                <Eyebrow className="mb-3 block">Where it goes</Eyebrow>
-                <h2 id="fund-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-                  Fund something <span className="text-accent">specific</span>
-                </h2>
-              </div>
-              <p className="max-w-sm leading-relaxed text-foreground-secondary">
+          <Reveal>
+            <div className="mb-12">
+              <Eyebrow className="mb-3 block">Where it goes</Eyebrow>
+              <h2 id="fund-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+                What you&apos;ll be <span className="text-accent">funding</span>
+              </h2>
+              <p className="mt-3 max-w-xl leading-relaxed text-foreground-secondary">
                 The league runs on zero budget. Put your name on the part you care about.
               </p>
             </div>
-          </ScrollReveal>
+          </Reveal>
+          {/* Static cards: not links and no hover, they describe where support goes; the email CTAs are elsewhere. */}
           <ul className="grid gap-6 md:grid-cols-3">
-            {OPPORTUNITIES.map(({ title, body, perk, photo }, i) => (
-              <li key={title}>
-                <ScrollReveal delay={i * 0.1}>
-                  <a
-                    href={mailto(`Sponsoring EZ Esports: ${title}`)}
-                    className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised transition duration-300 ease-out hover:-translate-y-1.5 hover:border-accent/60 hover:shadow-2xl hover:shadow-accent/10 focus:outline-none focus-visible:-translate-y-1.5 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                  >
-                    <div className="relative aspect-[16/10] overflow-hidden">
-                      <SponsorPhotoImage photo={photo} width={640} className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-surface-raised via-transparent" aria-hidden="true" />
-                      <span className="absolute left-4 top-4 rounded-full bg-accent px-3 py-1 text-xs font-black text-on-accent" aria-hidden="true">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <div className="flex flex-1 flex-col p-6">
-                      <h3 className="text-xl font-extrabold text-foreground">{title}</h3>
-                      <p className="mt-2 flex-1 leading-relaxed text-foreground-secondary">{body}</p>
-                      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-foreground-muted">
-                        Pairs with <span className="text-accent">{perk}</span>
-                      </p>
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-accent">
-                        Ask about this
-                        <FiArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
-                      </span>
-                    </div>
-                  </a>
-                </ScrollReveal>
+            {OPPORTUNITIES.map(({ title, body, perk, photo }) => (
+              <li key={title} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised">
+                <div className="relative aspect-[16/10] overflow-hidden">
+                  <SponsorPhotoImage photo={photo} width={640} className="h-full w-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-surface-raised via-transparent" aria-hidden="true" />
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="text-xl font-extrabold text-foreground">{title}</h3>
+                  <p className="mt-2 flex-1 leading-relaxed text-foreground-secondary">{body}</p>
+                  <p className="mt-5 text-xs font-bold uppercase tracking-wider text-foreground-muted">
+                    Pairs with <span className="text-accent">{perk}</span>
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
@@ -359,7 +344,7 @@ export default async function SponsorsPage() {
         id="tiers"
         tabIndex={-1}
         aria-labelledby="tiers-heading"
-        className={`border-b border-line bg-surface-raised py-16 md:py-24 ${GLIDE_TARGET}`}
+        className={`bg-surface-raised pb-10 pt-16 md:pb-14 md:pt-24 ${GLIDE_TARGET}`}
       >
         <div className="container mx-auto max-w-6xl px-4">
           <SectionHeader
@@ -434,17 +419,12 @@ export default async function SponsorsPage() {
             </div>
           </div>
           <p className="mt-3 text-center text-xs text-foreground-muted lg:hidden">← Swipe to compare tiers →</p>
-          <div className="mt-10 flex justify-center">
-            <CutCTA href={CONTACT_EMAIL} className="uppercase tracking-wider" icon={<FiMail className="h-4 w-4" aria-hidden="true" />}>
-              Talk to us
-            </CutCTA>
-          </div>
         </div>
       </section>
 
-      {/* 7. Closing call to action over a full-bleed photo. */}
+      {/* 7. Closing call to action over a full-bleed photo, straight under the tiers table. */}
       <section aria-labelledby="closing-heading" className="relative isolate overflow-hidden">
-        <SponsorPhotoImage photo={PHOTOS.arenaGroup} width={1280} fill decorative className="sponsors-drift -z-10 object-cover" />
+        <SponsorPhotoImage photo={PHOTOS.arenaGroup} sizes="100vw" fill decorative className="-z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-surface/80" aria-hidden="true" />
         <div
           className="absolute inset-0 -z-10"
@@ -454,8 +434,8 @@ export default async function SponsorsPage() {
           }}
           aria-hidden="true"
         />
-        <div className="container mx-auto max-w-3xl px-4 py-24 text-center md:py-32">
-          <ScrollReveal>
+        <div className="container mx-auto max-w-3xl px-4 py-16 text-center md:py-20">
+          <Reveal>
             <h2
               id="closing-heading"
               className="text-balance text-3xl font-black uppercase leading-tight tracking-tight text-foreground sm:text-5xl"
@@ -473,7 +453,7 @@ export default async function SponsorsPage() {
                 Other ways to reach us
               </CutCTA>
             </div>
-          </ScrollReveal>
+          </Reveal>
         </div>
       </section>
     </>

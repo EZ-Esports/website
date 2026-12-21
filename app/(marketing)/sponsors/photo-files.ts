@@ -12,7 +12,7 @@ export const PHOTO_FILES = [
   { slug: 'watching-round', source: 'gallery-3.png', width: 1280, height: 880 },
   { slug: 'team-rows', source: 'gallery-5.png', width: 1280, height: 933 },
   { slug: 'street-selfie', source: 'gallery-6.png', width: 1280, height: 1056 },
-  { slug: 'over-shoulder', source: 'gallery-8.png', width: 1280, height: 1056 },
+  { slug: 'league-wall', source: 'gallery-4.png', width: 1280, height: 831 },
   { slug: 'competing', source: 'gallery-9.png', width: 1280, height: 933 },
   { slug: 'arena-group', source: 'gallery-10.png', width: 1129, height: 823 },
   { slug: 'liu-arena', source: 'gallery-11.png', width: 1280, height: 933 },

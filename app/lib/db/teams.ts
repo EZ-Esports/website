@@ -88,6 +88,23 @@ export const getCachedStudentPlayerCount = unstable_cache(
 );
 
 /**
+ * Schools that have ever joined a league season (any game, any year),
+ * whether or not they are active now. Deleted schools are left out.
+ */
+export const getCachedLifetimeSchoolCount = unstable_cache(
+  async (): Promise<number> => {
+    const [row] = await db
+      .select({ value: countDistinct(schema.seasonSchools.schoolId) })
+      .from(schema.seasonSchools)
+      .innerJoin(schema.schools, eq(schema.seasonSchools.schoolId, schema.schools.id))
+      .where(isNull(schema.schools.deletedAt));
+    return row?.value ?? 0;
+  },
+  ['lifetime-school-count'],
+  { tags: ['teams', 'schools'] }
+);
+
+/**
  * Count teams that do not yet have a single roster created, in ACTIVE seasons only: this is a to-do list for
  * staff, and an archived season is no longer work to do. (Public pages do not use it: they list every member.)
  */

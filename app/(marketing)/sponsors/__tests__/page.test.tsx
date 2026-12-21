@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   findLocalSponsorLogo,
@@ -11,23 +11,27 @@ import SponsorLogo from '../SponsorLogo';
 
 const queries = vi.hoisted(() => ({
   getCachedSponsors: vi.fn(),
-  getCachedSchools: vi.fn(),
+  getCachedLifetimeSchoolCount: vi.fn(),
   getCachedStudentPlayerCount: vi.fn(),
   getSeasonsWithGames: vi.fn(),
 }));
 vi.mock('@/app/lib/db/queries', () => queries);
 
 const { default: SponsorsPage, metadata } = await import('../page');
-const { summarizeSchoolYears } = await import('../impact-stats');
+const { summarizeSeasons, currentSchoolYearStart } = await import('../impact-stats');
 const { PHOTOS } = await import('../photos');
 const { PHOTO_FILES, PHOTO_WIDTHS } = await import('../photo-files');
 
-const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `row-${i}` }));
 // One season row per game per school year, as the real table stores them:
-// three games over four years is twelve rows but four school years.
-const SEASON_ROWS = ['2023-24', '2024-25', '2022-23', '2025-26'].flatMap((name) =>
-  ['valorant', 'league-of-legends', 'team-fight-tactics'].map((game) => ({ id: `${game}-${name}`, name })),
-);
+// three games over four finished years is twelve rows but four school years,
+// plus the 2026-27 year still in progress (one game so far), which isn't counted.
+const SEASON_ROWS = [
+  ...['2023-24', '2024-25', '2022-23', '2025-26'].flatMap((name) =>
+    ['valorant', 'league-of-legends', 'team-fight-tactics'].map((gameId) => ({ id: `${gameId}-${name}`, name, gameId })),
+  ),
+  { id: 'valorant-2026-27', name: '2026-27', gameId: 'valorant' },
+];
+const NOW = new Date('2026-12-21T12:00:00Z');
 const LIVE_SPONSORS = ['Nike', 'Roc Nation', 'Gen.G', 'ByteDance'].map((name, i) => ({
   id: `sp-${i}`,
   name,
@@ -39,9 +43,15 @@ const renderPage = async () => renderToStaticMarkup(await SponsorsPage());
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   queries.getCachedSponsors.mockResolvedValue(LIVE_SPONSORS);
-  queries.getCachedSchools.mockResolvedValue(rows(37));
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+  queries.getCachedLifetimeSchoolCount.mockResolvedValue(37);
   queries.getCachedStudentPlayerCount.mockResolvedValue(812);
   queries.getSeasonsWithGames.mockResolvedValue(SEASON_ROWS);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('sponsor logo fallback', () => {
@@ -116,23 +126,28 @@ describe('Sponsors page', () => {
     expect(html).not.toContain('Ways to support');
   });
 
-  it('counts school years, not one season row per game', () => {
-    expect(summarizeSchoolYears(SEASON_ROWS)).toEqual({ count: 4, first: '2022-23' });
-    expect(summarizeSchoolYears([])).toEqual({ count: 0, first: null });
+  it('counts completed school years and distinct games, not season rows', () => {
+    expect(summarizeSeasons(SEASON_ROWS, NOW)).toEqual({ completedYears: 4, firstYear: '2022-23', gameTitles: 3 });
+    expect(summarizeSeasons([], NOW)).toEqual({ completedYears: 0, firstYear: null, gameTitles: 0 });
+    // School years roll over on 1 July.
+    expect(currentSchoolYearStart(new Date(2026, 5, 30))).toBe(2025);
+    expect(currentSchoolYearStart(new Date(2026, 6, 1))).toBe(2026);
+    expect(summarizeSeasons(SEASON_ROWS, new Date(2027, 6, 2)).completedYears).toBe(5);
   });
 
   it('shows live league counts in the impact band', async () => {
     const html = await renderPage();
     for (const [value, label] of [
-      ['37', 'Member schools'],
+      ['37', 'Schools'],
       ['812', 'Student players'],
-      ['6', 'Game titles offered'],
+      ['3', 'Game titles'],
       ['4', 'School years'],
     ]) {
       expect(html).toContain(label);
       expect(html).toContain(`<span class="sr-only">${value}</span>`);
     }
-    expect(html).toContain('Of league play, since 2022-23');
+    expect(html).toContain('Of league play completed, since 2022-23');
+    expect(html).not.toContain('Member schools');
   });
 
   it('announces the tier marks as text and hides the marquee repeats', async () => {
@@ -151,17 +166,30 @@ describe('Sponsors page', () => {
     for (const id of ['impact', 'students', 'reach', 'fund', 'tiers']) {
       expect(html).toContain(`id="${id}"`);
     }
-    expect(html).toMatch(/Fund something <span[^>]*>specific/);
+    expect(html).toMatch(/What you&#x27;ll be <span[^>]*>funding/);
     expect(html).toContain('Tournament naming rights');
     expect(html).toContain('mailto:info@ezesports.org?subject=Sponsoring%20EZ%20Esports');
     expect(html).toContain('href="/contact"');
     expect(html).not.toMatch(/\$\d/);
   });
 
-  it('opens an email about each opportunity card', async () => {
+  it('keeps the funding cards static: no links, numbers or calls to action', async () => {
     const html = await renderPage();
-    expect(html).toContain('mailto:info@ezesports.org?subject=Sponsoring%20EZ%20Esports%3A%20Power%20the%20broadcast');
-    expect(html).toContain('mailto:info@ezesports.org?subject=Sponsoring%20EZ%20Esports%3A%20Host%20a%20tournament%20day');
+    const fund = html.slice(html.indexOf('id="fund"'), html.indexOf('id="tiers"'));
+    expect(fund).toMatch(/What you&#x27;ll be <span[^>]*>funding/);
+    expect(fund).not.toContain('<a ');
+    expect(fund).not.toMatch(/Ask about this|Email us about this|hover:/);
+    expect(fund).not.toMatch(/>0[123]</);
+    // The photos carry real alt text now that they aren't inside links.
+    expect(fund).toContain('alt="Students crowding around a monitor to watch a Valorant round"');
+  });
+
+  it('removes Talk to us and puts the closing band straight under the tiers table', async () => {
+    const html = await renderPage();
+    expect(html).not.toContain('Talk to us');
+    const afterTiers = html.slice(html.indexOf('id="tiers"'));
+    expect(afterTiers.indexOf('closing-heading')).toBeGreaterThan(0);
+    expect(afterTiers.slice(0, afterTiers.indexOf('closing-heading'))).not.toMatch(/<section[^>]*id="/);
   });
 
   it('shows at most eight pre-sized local photos, with no transformations and nothing from Supabase', async () => {
@@ -172,10 +200,18 @@ describe('Sponsors page', () => {
     const slugs = new Set([...html.matchAll(/src="\/images\/sponsors\/photos\/([a-z-]+)-(?:640|1280)\.webp"/g)].map((m) => m[1]));
     expect(slugs.size).toBe(Object.keys(PHOTOS).length);
     expect(slugs.size).toBeLessThanOrEqual(8);
-    for (const tag of html.match(/<img[^>]*\/images\/sponsors\/photos\/[^>]*>/g) ?? []) {
+    const tags = html.match(/<img[^>]*\/images\/sponsors\/photos\/[^>]*>/g) ?? [];
+    for (const tag of tags) {
       expect(tag).toContain('loading="lazy"');
-      expect(tag).not.toContain('srcSet');
+      // A srcset may only offer the pre-sized local files, never an optimizer URL.
+      for (const [, list] of tag.matchAll(/srcset="([^"]*)"/gi)) {
+        expect(list).toMatch(/^\/images\/sponsors\/photos\/[a-z-]+-640\.webp \d+w, \/images\/sponsors\/photos\/[a-z-]+-1280\.webp \d+w$/);
+      }
     }
+    // The large spotlight photo and the two backgrounds let phones pick the 640 file.
+    expect(tags.filter((t) => /srcset=/i.test(t))).toHaveLength(3);
+    expect(html).toContain('arena-group-1280.webp 1129w');
+
   });
 
   it('ships every derivative the page can ask for, each within the 150 KB budget', () => {
@@ -203,9 +239,24 @@ describe('Sponsors page', () => {
     expect(checked).toBeGreaterThanOrEqual(3);
   });
 
+  it('server-renders every section visible, so nothing waits on JavaScript', async () => {
+    const html = await renderPage();
+    expect(html).not.toMatch(/opacity:\s*0/);
+    expect(html).not.toMatch(/class="[^"]*\bopacity-0\b/);
+  });
+
+  it('keeps the reach figures valid: one div between the dl and each dt/dd', async () => {
+    const html = await renderPage();
+    const reach = html.slice(html.indexOf('id="reach"'), html.indexOf('id="fund"'));
+    const dl = reach.slice(reach.indexOf('<dl'), reach.indexOf('</dl>'));
+    for (const item of dl.split('<div').slice(1)) {
+      expect(item).toMatch(/^[^>]*><dt/);
+    }
+  });
+
   it('falls back to published figures and drops seasons when the database is down', async () => {
     queries.getCachedSponsors.mockRejectedValue(new Error('db down'));
-    queries.getCachedSchools.mockRejectedValue(new Error('db down'));
+    queries.getCachedLifetimeSchoolCount.mockRejectedValue(new Error('db down'));
     queries.getCachedStudentPlayerCount.mockRejectedValue(new Error('db down'));
     queries.getSeasonsWithGames.mockRejectedValue(new Error('db down'));
 
@@ -215,6 +266,7 @@ describe('Sponsors page', () => {
     expect(html).toContain('<span class="sr-only">40+</span>');
     expect(html).toContain('<span class="sr-only">1K+</span>');
     expect(html).not.toContain('School years');
-    expect(html).toMatch(/Fund something <span[^>]*>specific/);
+    expect(html).not.toContain('Game titles');
+    expect(html).toMatch(/What you&#x27;ll be <span[^>]*>funding/);
   });
 });

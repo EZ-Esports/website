@@ -1,6 +1,10 @@
 import 'server-only';
-import { getCachedSchools, getCachedStudentPlayerCount, getSeasonsWithGames } from '@/app/lib/db/queries';
-import { GAME_SLUGS } from '@/app/lib/constants';
+import {
+  getCachedLifetimeSchoolCount,
+  getCachedStudentPlayerCount,
+  getSeasonsWithGames,
+} from '@/app/lib/db/queries';
+import { seasonStartYear } from '@/app/lib/school-roster-view';
 
 export interface ImpactStat {
   value: number;
@@ -12,8 +16,8 @@ export interface ImpactStat {
 /**
  * Fallbacks are the figures the About page already publishes ("40+ Schools",
  * "1K+ Players"), so a database outage never shows a number the site doesn't
- * already stand behind. School years have no published figure, so that stat
- * is left out rather than guessed.
+ * already stand behind. Game titles and school years have no published
+ * figure, so on failure they are left out rather than guessed.
  */
 const PUBLISHED_SCHOOLS = { value: 40, suffix: '+' } as const;
 const PUBLISHED_PLAYERS = { value: 1, suffix: 'K+' } as const;
@@ -30,49 +34,76 @@ async function countOrNull(load: () => Promise<number>, what: string): Promise<n
 }
 
 /**
- * Seasons are stored one row per game per school year, all named for the
- * year (`2025-26`), so the number of years the league has run is the number
- * of distinct names, not the number of rows.
+ * First calendar year of the school year in progress on `now`. School years
+ * roll over on 1 July, so December 2026 is in 2026-27.
  */
-export function summarizeSchoolYears(seasons: { name: string }[]): { count: number; first: string | null } {
-  const years = [...new Set(seasons.map((s) => s.name.trim()).filter(Boolean))].sort();
-  return { count: years.length, first: years[0] ?? null };
+export function currentSchoolYearStart(now: Date): number {
+  return now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
 }
 
-/** League reach for the Sponsors impact band, counted from the same cached queries the rest of the site uses. */
-export async function getImpactStats(): Promise<ImpactStat[]> {
-  let firstYear: string | null = null;
-  const [schools, players, schoolYears] = await Promise.all([
-    countOrNull(async () => (await getCachedSchools()).length, 'schools'),
+/**
+ * League history from the seasons list. Seasons are stored one row per game
+ * per school year, named for the year (`2025-26`), so years are distinct
+ * names, not rows. A year counts as completed once the school year after it
+ * has begun (by date, not by `is_active`, which only marks the season the
+ * public site shows per game). Game titles are the distinct games that have
+ * run at least one season.
+ */
+export function summarizeSeasons(
+  seasons: { name: string; gameId: string }[],
+  now: Date,
+): { completedYears: number; firstYear: string | null; gameTitles: number } {
+  const current = currentSchoolYearStart(now);
+  const completed = [...new Set(seasons.map((s) => s.name.trim()))]
+    .filter((name) => {
+      const start = seasonStartYear(name);
+      return start !== null && start < current;
+    })
+    .sort();
+  return {
+    completedYears: completed.length,
+    firstYear: completed[0] ?? null,
+    gameTitles: new Set(seasons.map((s) => s.gameId)).size,
+  };
+}
+
+/** League reach for the Sponsors impact band, lifetime figures from the same cached queries the rest of the site uses. */
+export async function getImpactStats(now: Date = new Date()): Promise<ImpactStat[]> {
+  let history: ReturnType<typeof summarizeSeasons> | null = null;
+  const [schools, players] = await Promise.all([
+    countOrNull(getCachedLifetimeSchoolCount, 'schools'),
     countOrNull(getCachedStudentPlayerCount, 'players'),
-    countOrNull(async () => {
-      const years = summarizeSchoolYears(await getSeasonsWithGames());
-      firstYear = years.first;
-      return years.count;
-    }, 'seasons'),
+    (async () => {
+      try {
+        history = summarizeSeasons(await getSeasonsWithGames(), now);
+      } catch (error) {
+        console.error('Failed to load seasons for the Sponsors page', error);
+      }
+    })(),
   ]);
+  const h = history as ReturnType<typeof summarizeSeasons> | null;
 
   const stats: ImpactStat[] = [
     {
       ...(schools ? { value: schools } : PUBLISHED_SCHOOLS),
-      label: 'Member schools',
+      label: 'Schools',
       detail: 'Public, private and charter, across all five boroughs',
     },
     {
       ...(players ? { value: players } : PUBLISHED_PLAYERS),
       label: 'Student players',
-      detail: 'Who have competed on a school roster',
-    },
-    {
-      value: GAME_SLUGS.length,
-      label: 'Game titles offered',
-      detail: 'From Valorant to League of Legends',
+      detail: 'On a school roster since the league began',
     },
   ];
-
-  if (schoolYears) {
-    stats.push({ value: schoolYears, label: 'School years', detail: firstYear ? `Of league play, since ${firstYear}` : 'Of league play' });
+  if (h && h.gameTitles > 0) {
+    stats.push({ value: h.gameTitles, label: 'Game titles', detail: 'Each with its own league season' });
   }
-
+  if (h && h.completedYears > 0) {
+    stats.push({
+      value: h.completedYears,
+      label: 'School years',
+      detail: h.firstYear ? `Of league play completed, since ${h.firstYear}` : 'Of league play completed',
+    });
+  }
   return stats;
 }

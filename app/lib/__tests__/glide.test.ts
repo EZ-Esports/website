@@ -23,6 +23,7 @@ describe('glideTo', () => {
     expect(event.preventDefault).toHaveBeenCalled();
     expect(section.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
     expect(section).toHaveFocus();
+    expect(location.hash).toBe('#tiers');
   });
 
   it('jumps instantly under reduced motion and can focus something inside', () => {

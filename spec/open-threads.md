@@ -300,5 +300,5 @@ Tracked on GitHub; listed here so a later agent knows they exist. Check `gh issu
 
 ## Sponsors support page (spec-077)
 
-- **School count mismatch.** `/sponsors` shows the live active-school count (30 on 21 Dec 2026); the About page scoreboard still says a static "40+ Schools" (and "1K+ Players", while the live count of distinct student players, coaches excluded, is 978). Decide whether About should read the same live counts (it already fetches them into unused `_schoolCount`/`_playerCount`).
+- **School count mismatch.** `/sponsors` shows lifetime figures (30 schools that have joined a season, 978 distinct students, 4 game titles that ran a season, 5 completed school years, checked read-only on 21 Dec 2026); the About page scoreboard still says a static "40+ Schools" (and "1K+ Players", while the live count of distinct student players, coaches excluded, is 978). Decide whether About should read the same live counts (it already fetches them into unused `_schoolCount`/`_playerCount`).
 - **Bundled logos are a fallback only.** If staff upload a logo in `/admin/sponsors`, it replaces the bundled one; a new sponsor needs either an upload or a new entry in `app/lib/sponsor-logos.ts` with a single-colour file.
