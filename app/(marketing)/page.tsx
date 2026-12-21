@@ -21,6 +21,7 @@ import {
 import { getGamesForShowcase, SITE_CONFIG, SOCIAL_LINKS, ROUTES } from '@/app/lib/constants';
 import { getCachedHomepageContent, getCachedHomepageGallery } from '@/app/lib/db/queries';
 import { limitHomepageGallery } from '@/app/lib/gallery-paging';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 
 export const metadata: Metadata = {
   title: 'EZ Esports: NYC High School Esports League',
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 1800;
 
 export default async function HomePage() {
   const games = getGamesForShowcase();
@@ -46,6 +47,7 @@ export default async function HomePage() {
   try {
     homepageContent = await getCachedHomepageContent();
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load homepage content', error);
   }
 
@@ -53,6 +55,7 @@ export default async function HomePage() {
     const gallery = await getCachedHomepageGallery();
     primaryGallery = limitHomepageGallery(gallery.set1);
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load homepage gallery', error);
   }
 

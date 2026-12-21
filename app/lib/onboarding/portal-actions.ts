@@ -37,6 +37,7 @@ import { allowanceKey, type RescheduleRequestItem } from '@/app/lib/reschedule-r
 import { divisionLabel } from '@/app/lib/db/match-page';
 import { redactHiddenMatches } from '@/app/lib/season-outcomes';
 import { toSchoolMatchItem, type ManagedSeasonItem, type SchoolMatchItem } from '@/app/lib/school-matches';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
 
 /**
  * Tells the roster-membership seam about members whose roster changed. Call it only AFTER the
@@ -1275,6 +1276,7 @@ export async function createSchoolRoster(
     .returning();
 
   updateCacheTags(CACHE_TAGS.ROSTERS, CACHE_TAGS.TEAMS);
+  revalidateGameHubs();
 
   const rosterDetails: SchoolRosterDetails = {
     id: roster.id,
@@ -1331,6 +1333,7 @@ export async function deleteSchoolRoster(
   await db.delete(schema.rosters).where(eq(schema.rosters.id, rosterId));
 
   updateCacheTags(CACHE_TAGS.ROSTERS, CACHE_TAGS.TEAMS);
+  revalidateGameHubs();
 
   return { success: true, rosterId };
 }

@@ -95,7 +95,7 @@ describe('login server action', () => {
         email: 'staff@example.com',
         password: 'correctpassword',
       });
-      expect(mockRevalidatePath).toHaveBeenCalledWith('/', 'layout');
+      expect(mockRevalidatePath).toHaveBeenCalledWith('/(admin)/admin', 'layout');
       expect(mockRedirect).toHaveBeenCalledWith('/admin');
     });
   });

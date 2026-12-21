@@ -50,8 +50,9 @@ describe('League Setup season outcome publication actions', () => {
     for (const tag of ['seasons', 'matches', 'teams', 'rosters']) {
       expect(mocks.updateTag).toHaveBeenCalledWith(tag);
     }
-    expect(mocks.revalidatePath).toHaveBeenCalledWith('/[game]/standings', 'page');
-    expect(mocks.revalidatePath).toHaveBeenCalledWith('/[game]/schedule', 'page');
+    // Route group included: revalidatePath matches the file path, not the URL.
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/(marketing)/[game]/varsity', 'page');
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/(marketing)/[game]/teams/[school]', 'page');
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/archives');
   });
 

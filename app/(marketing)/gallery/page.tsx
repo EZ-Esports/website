@@ -5,6 +5,7 @@ import { SectionHeader } from '@/app/components/ui/SectionHeader';
 import GalleryGrid from './GalleryGrid';
 import { galleryImages1 } from '@/app/lib/homepage-data';
 import { getCachedHomepageGallery } from '@/app/lib/db/queries';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 
 export const metadata: Metadata = {
   title: 'Community Gallery | EZ Esports',
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 1800;
 
 export default async function GalleryPage() {
   let galleryItems = galleryImages1;
@@ -29,6 +30,7 @@ export default async function GalleryPage() {
       galleryItems = gallery.set1;
     }
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load gallery images', error);
   }
 

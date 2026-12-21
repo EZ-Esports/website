@@ -78,7 +78,7 @@ Server actions must authorize themselves. Middleware refreshes JWT on `/admin` a
 
 `/rules` existed for hours on 17 Aug (`5fb8608`) and was pulled the same day (`a2b6cf1`). The page at HEAD is the 12 Sep republication. For ~four weeks the consent checkbox had no live rules link. `1e0e8d1` (#80) added remaining Google Form questions and dropped the Notice banner plus staff Discord contact mentions.
 
-Security posture: baseline headers in `next.config.ts` (PR #129) plus a per-request nonce Content-Security-Policy built in `app/lib/supabase/middleware.ts` (`buildCsp`, PR #141). Apply POST, staff apply, uploads, staff invites, `/login` and `/portal/login` all call the in-process `rateLimit()` (`app/lib/rate-limit.ts`; resets on serverless cold start). Advisor-roster RBAC did **not** ship: there is no advisor-scoped permission model.
+Security posture: baseline headers in `next.config.ts` (PR #129) plus a Content-Security-Policy (`buildCsp`): per-request nonce on sign-in and form pages, fixed on cached public pages (spec-078). Apply POST, staff apply, uploads, staff invites, `/login` and `/portal/login` all call the in-process `rateLimit()` (`app/lib/rate-limit.ts`; resets on serverless cold start). Advisor-roster RBAC did **not** ship: there is no advisor-scoped permission model.
 
 The other-clubs prompt in the apply form names “Super Smash Bros. Ultimate, Tetris” as examples; those titles are not in `GAMES`.
 

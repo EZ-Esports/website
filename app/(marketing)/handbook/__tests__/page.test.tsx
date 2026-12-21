@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const { getCachedHandbookPdfKey } = vi.hoisted(() => ({ getCachedHandbookPdfKey: vi.fn() }));
@@ -19,10 +19,11 @@ describe('Student Handbook page (/handbook)', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co');
     getCachedHandbookPdfKey.mockReset();
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it('uses a bare title (the layout adds the site name) and revalidates', () => {
     expect(metadata.title).toBe('Student Handbook');
-    expect(revalidate).toBe(60);
+    expect(revalidate).toBe(1800);
   });
 
   it('shows the bundled pamphlet pages and viewer chrome, with no PDF buttons, when nothing is uploaded', async () => {
@@ -81,7 +82,13 @@ describe('Student Handbook page (/handbook)', () => {
     expect(html).not.toContain('<iframe');
   });
 
-  it('falls back to the bundled pages when the CMS lookup fails', async () => {
+  it('lets a failed CMS lookup escape at runtime, so the last good page stays cached', async () => {
+    getCachedHandbookPdfKey.mockRejectedValue(new Error('db down'));
+    await expect(render()).rejects.toThrow('db down');
+  });
+
+  it('falls back to the bundled pages when the CMS lookup fails during a build', async () => {
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build');
     getCachedHandbookPdfKey.mockRejectedValue(new Error('db down'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const html = await render();

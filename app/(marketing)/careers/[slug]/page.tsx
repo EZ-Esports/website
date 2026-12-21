@@ -35,7 +35,8 @@ export async function generateMetadata({ params }: CareerDetailPageProps): Promi
   }
 }
 
-export const revalidate = 60;
+// The CSP nonce is per request, so this page cannot be cached.
+export const dynamic = 'force-dynamic';
 
 export default async function CareerDetailPage({ params }: CareerDetailPageProps) {
   const { slug } = await params;

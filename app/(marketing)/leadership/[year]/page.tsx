@@ -8,6 +8,10 @@ import { SectionHeader } from '@/app/components/ui/SectionHeader';
 import Card from '@/app/components/ui/Card';
 import Button from '@/app/components/ui/Button';
 import Image from 'next/image';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
+
+// Admin saves revalidate sooner; this bounds how stale anything else can get.
+export const revalidate = 1800;
 
 interface GroupedLeader {
   personId: string;
@@ -33,6 +37,7 @@ export default async function LeadershipPage({ params }: { params: Promise<Leade
   try {
     allLeaders = await getCachedLeadership();
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load leadership data', error);
   }
 

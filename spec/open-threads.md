@@ -302,3 +302,7 @@ Tracked on GitHub; listed here so a later agent knows they exist. Check `gh issu
 
 - **About page live counts (low priority).** `/sponsors` and About both show the published "40+ Schools" and "1K+"/"1,000+" students (owner's choice, 21 Dec 2026). Read-only on 21 Dec 2026 the DB held 30 schools that had joined a season and 978 distinct non-coach students. About still fetches unused `_schoolCount`/`_playerCount`; revisit if the published figures should become live.
 - **Bundled logos are a fallback only.** If staff upload a logo in `/admin/sponsors`, it replaces the bundled one; a new sponsor needs either an upload or a new entry in `app/lib/sponsor-logos.ts` with a single-colour file.
+
+## Public page caching (spec-078)
+
+- **Standings, schedule, bracket and archives are still rendered per request** because they read `searchParams`. Revisit if Vercel CPU stays high.

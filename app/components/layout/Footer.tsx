@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { FOOTER_COLUMNS, SITE_CONFIG } from '@/app/lib/constants';
 import SocialLinks from '@/app/components/ui/SocialLinks';
+import { prefetchFor } from '@/app/lib/document-navigation';
 
 const LINK_CLASS =
   'inline-flex items-center hover:text-accent transition-colors rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50';
@@ -38,7 +39,7 @@ export default function Footer() {
                 <ul>
                   {column.links.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className={`${LINK_CLASS} min-h-[44px] md:min-h-8 text-sm`}>
+                      <Link href={link.href} prefetch={prefetchFor(link.href)} className={`${LINK_CLASS} min-h-[44px] md:min-h-8 text-sm`}>
                         {link.label}
                       </Link>
                     </li>

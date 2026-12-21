@@ -8,6 +8,10 @@ import Badge from '@/app/components/ui/Badge';
 import { db } from '@/app/lib/db';
 import * as schema from '@/app/lib/db/schema';
 import { and, desc, eq, isNull } from 'drizzle-orm';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
+
+// Admin saves revalidate sooner; this bounds how stale anything else can get.
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: 'News & Announcements | EZ Esports',
@@ -23,14 +27,19 @@ export default async function NewsPage() {
     date: string;
   }
 
-  // No try/catch here: a failed query should surface as a real error, not
-  // silently collapse into an empty news feed. The marketing route's error
-  // boundary (`app/(marketing)/error.tsx`) handles it instead.
-  const postRows = await db
-    .select()
-    .from(schema.newsPosts)
-    .where(and(eq(schema.newsPosts.status, 'published'), isNull(schema.newsPosts.deletedAt)))
-    .orderBy(desc(schema.newsPosts.publishedAt));
+  // A failed query must surface as a real error, not silently collapse into an
+  // empty feed, so the cached page is never replaced by a blank one. The one
+  // exception is `next build` without a reachable database, as in CI.
+  let postRows: (typeof schema.newsPosts.$inferSelect)[] = [];
+  try {
+    postRows = await db
+      .select()
+      .from(schema.newsPosts)
+      .where(and(eq(schema.newsPosts.status, 'published'), isNull(schema.newsPosts.deletedAt)))
+      .orderBy(desc(schema.newsPosts.publishedAt));
+  } catch (error) {
+    rethrowUnlessBuild(error);
+  }
 
   const newsItems: NewsItem[] = postRows.map((p) => ({
     id: p.id,

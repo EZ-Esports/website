@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ButtonHTMLAttributes, AnchorHTMLAttributes, Ref } from 'react';
 import type { ButtonVariant, ButtonSize } from '@/app/types';
 import { cx } from '@/app/lib/cx';
+import { prefetchFor } from '@/app/lib/document-navigation';
 
 type BaseProps = {
   children: React.ReactNode;
@@ -62,6 +63,7 @@ export default function Button({
     return (
       <Link
         href={href}
+        prefetch={prefetchFor(href)}
         ref={ref as Ref<HTMLAnchorElement>}
         className={combinedClassName}
         {...linkProps}

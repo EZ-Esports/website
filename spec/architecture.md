@@ -55,7 +55,7 @@ Applicant resumes are the one **private** bucket: `staff-resumes` (`STAFF_RESUME
 
 Rate limit exists for apply POST, staff apply, uploads, staff invites, `/login` (PR #131) and `/portal/login`, keyed per IP and per IP+account (`app/lib/rate-limit.ts` — in-process Map, resets on serverless cold start; comment points at Upstash).
 
-**Security headers and CSP.** Static headers (X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, HSTS) live in `next.config.ts` (PR #129). The Content-Security-Policy is per-request and nonce-based (PR #141): `updateSession` in `app/lib/supabase/middleware.ts`, called from `proxy.ts`, builds it with `buildCsp(nonce)` and sets it on both request and response.
+**Security headers and CSP.** Static headers (X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, HSTS) live in `next.config.ts` (PR #129). The Content-Security-Policy comes from `buildCsp` in `app/lib/csp.ts` ([spec-078](spec-078-public-page-caching.md)). Sign-in and form pages get a per-request nonce from `updateSession`, via the `proxy.ts` matcher, and must export `dynamic = 'force-dynamic'` (or otherwise read the request). All other pages get a fixed policy from `next.config.ts` and stay cacheable, with `revalidate = 1800` as the backstop on data-backed ones. Moving from a public page into a nonce page is a full page load: `app/lib/document-navigation.ts` mirrors the matcher and `DocumentNavigationGuard` enforces it. On cached pages a data-read `catch` must call `rethrowUnlessBuild`, and actions that change game data call `revalidateGameHubs()`. Do not read `headers()` or `cookies()` in the root or marketing layouts.
 
 ---
 

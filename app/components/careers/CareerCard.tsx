@@ -48,6 +48,7 @@ export default function CareerCard({ posting }: CareerCardProps) {
 
         <Link
           href={`/careers/${posting.slug}`}
+          prefetch={false}
           className="w-full inline-flex items-center justify-between px-4 py-2.5 rounded-xl bg-surface-raised hover:bg-accent hover:text-black text-white font-bold text-xs uppercase tracking-wider transition-all duration-300 group/link border border-line hover:border-accent"
         >
           <span>View Role & Apply</span>

@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { revalidatePath, updateTag } from 'next/cache';
 import { slugify, safeUrl, sanitizeDbError } from '@/app/lib/text-utils';
 import { cleanupEntityStorage, isKeyScopedToEntity, sanitizeEntityId } from '@/app/lib/storage';
+import { revalidateGameHubs, revalidateTeamPages } from '@/app/lib/revalidate-public';
 
 async function requireSchoolsPermission() {
   return requirePermission(Permissions.MANAGE_SCHOOLS);
@@ -17,6 +18,8 @@ function revalidateAll() {
   updateTag('teams');
   revalidatePath('/admin/schools');
   revalidatePath('/');
+  revalidateGameHubs();
+  revalidateTeamPages();
 }
 
 export async function addSchool(formData: FormData) {

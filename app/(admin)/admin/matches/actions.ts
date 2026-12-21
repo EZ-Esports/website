@@ -9,6 +9,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { revalidatePath, updateTag } from 'next/cache';
 import { parseEastern } from '@/app/lib/dates';
 import { sameRosterDivision } from '@/app/lib/admin-match-list';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
 
 export type MatchActionResult = { success: boolean; error?: string };
 
@@ -18,6 +19,7 @@ function revalidateMatches() {
   updateTag('teams');
   revalidatePath('/admin/matches');
   revalidatePath('/');
+  revalidateGameHubs();
 }
 
 export async function createMatch(formData: FormData): Promise<MatchActionResult> {

@@ -10,6 +10,7 @@ import {
   HiOutlineTrophy,
   HiOutlineSparkles,
 } from 'react-icons/hi2';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 
 export const metadata: Metadata = {
   title: 'Careers | EZ Esports',
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
     'Join the team building New York City’s premier high school esports league. Explore open staff, broadcast, engineering, and operations roles.',
 };
 
-export const revalidate = 60;
+export const revalidate = 1800;
 
 const PERKS = [
   {
@@ -46,10 +47,9 @@ export default async function CareersPage() {
   let postings: Awaited<ReturnType<typeof getPublishedCareerPostings>> = [];
 
   try {
-    if (process.env.DATABASE_URL || process.env.NODE_ENV === 'test') {
-      postings = await getPublishedCareerPostings();
-    }
+    postings = await getPublishedCareerPostings();
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load career postings', error);
   }
 

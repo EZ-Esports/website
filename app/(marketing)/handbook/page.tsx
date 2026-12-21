@@ -5,6 +5,7 @@ import { BUCKET, buildPublicObjectUrl } from '@/app/lib/storage-constants';
 import { withDownloadName } from '@/app/lib/handbook-viewer';
 import { HANDBOOK_DOWNLOAD_NAME } from '@/app/lib/handbook';
 import { HANDBOOK_EDITION, HANDBOOK_GOOGLE_DOC_URL, HANDBOOK_LAST_MODIFIED } from '@/app/lib/handbook-pages';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 
 // Layout appends the site name, so the title is just the page name.
 export const metadata: Metadata = {
@@ -13,16 +14,16 @@ export const metadata: Metadata = {
     'The EZ Esports Student Handbook: key links, games, communities, the 2026-27 interschool league timeline, and our number one rule.',
 };
 
-// Re-render at most once a minute so a transient DB failure (which renders the
-// bundled pages) cannot freeze this page until the next deploy.
-export const revalidate = 60;
+// Re-render at most every 30 minutes; a build without a database renders the
+// bundled pages, which the first regeneration replaces.
+export const revalidate = 1800;
 
 async function getHandbookPdfUrl(): Promise<string | null> {
   try {
-    if (!process.env.DATABASE_URL) return null;
     const key = await getCachedHandbookPdfKey();
     return key ? buildPublicObjectUrl(process.env.NEXT_PUBLIC_SUPABASE_URL, BUCKET, key) : null;
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load handbook PDF', error);
     return null;
   }

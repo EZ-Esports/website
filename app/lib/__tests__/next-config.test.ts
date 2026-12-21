@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import nextConfig from '@/next.config';
 import { GAME_SLUGS } from '@/app/lib/constants';
+import { buildCsp } from '@/app/lib/csp';
 
 describe('Next.js development configuration', () => {
   it('disables the broken Next 16.2 React debug channel reload path', () => {
@@ -37,5 +38,14 @@ describe('game hub division redirects', () => {
       expect(redirect.source).not.toContain(':');
       expect(redirect.source).not.toContain('*');
     }
+  });
+});
+
+describe('Content-Security-Policy header', () => {
+  it('sends the fixed public policy on every path', async () => {
+    const [rule] = await nextConfig.headers!();
+    expect(rule.source).toBe('/(.*)');
+    expect(rule.headers).toContainEqual({ key: 'Content-Security-Policy', value: buildCsp() });
+    expect(buildCsp()).not.toContain('nonce-');
   });
 });

@@ -11,6 +11,7 @@ import {
   deleteDivisionStandingsInDb,
   updateSeasonStandingsFormatInDb,
 } from '@/app/lib/db/queries';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
 
 function revalidateStandings() {
   updateTag('rosters');
@@ -18,6 +19,7 @@ function revalidateStandings() {
   updateTag('matches');
   revalidatePath('/admin/standings');
   revalidatePath('/');
+  revalidateGameHubs();
 }
 
 async function requireMatchesPermission() {
@@ -139,6 +141,7 @@ export async function updateSeasonStandingsFormat(seasonId: string, format: 'div
     await updateSeasonStandingsFormatInDb(seasonId, format);
     revalidatePath('/admin/standings');
     revalidatePath('/admin/league');
+    revalidateGameHubs();
     return { success: true };
   } catch (error: unknown) {
     console.error(error);

@@ -7,6 +7,15 @@ import Section from '@/app/components/ui/Section';
 import { slugify } from '@/app/lib/text-utils';
 import { getCachedSchools, getSchoolGameTeamsPageData, getSeasonsWithGames } from '@/app/lib/db/queries';
 import SchoolSnapshotsClient from './SchoolSnapshotsClient';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
+
+// Admin saves revalidate sooner; this bounds how stale anything else can get.
+export const revalidate = 1800;
+
+// Nothing is prebuilt; each URL is cached on its first visit.
+export function generateStaticParams() {
+  return [];
+}
 
 interface SchoolPageProps {
   params: Promise<{ game: string; school: string }>;
@@ -28,7 +37,8 @@ export async function generateMetadata({ params }: SchoolPageProps): Promise<Met
       title: `${schoolName} - ${gameConfig.displayName} Teams & Rosters | EZ Esports`,
       description: `View ${schoolName} team snapshots, division rosters, and registered player profiles for EZ Esports ${gameConfig.displayName}.`,
     };
-  } catch {
+  } catch (error) {
+    rethrowUnlessBuild(error);
     return {
       title: `${gameConfig.displayName} School Teams & Rosters | EZ Esports`,
     };

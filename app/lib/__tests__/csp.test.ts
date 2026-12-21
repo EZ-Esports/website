@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { buildCsp, createCsp, generateCsp, updateSession } from '@/app/lib/supabase/middleware';
-import { proxy } from '@/proxy';
+import { config, proxy } from '@/proxy';
 
 const mockGetClaims = vi.fn();
 let mockSetAllCookies: Array<{ name: string; value: string; options?: Record<string, unknown> }> = [];
@@ -127,9 +127,34 @@ describe('Content-Security-Policy (CSP)', () => {
     });
   });
 
+  describe('cacheable public pages', () => {
+    it('uses a fixed policy with no nonce', () => {
+      const csp = buildCsp();
+      expect(csp).toContain("script-src 'self' 'unsafe-inline';");
+      expect(csp).not.toContain('nonce-');
+      expect(csp).not.toContain('strict-dynamic');
+      expect(csp).toContain("object-src 'none';");
+    });
+
+    it('runs the proxy only on sign-in and form pages', () => {
+      expect(config.matcher).toEqual([
+        '/admin/:path*',
+        '/portal/:path*',
+        '/login',
+        '/accept-invite',
+        '/reset-password',
+        '/apply',
+        '/apply/staff',
+        '/careers/:slug',
+        '/careers/apply/general',
+        '/join/:schoolSlug/:gameSlug',
+      ]);
+    });
+  });
+
   describe('proxy entrypoint', () => {
     it('delegates to middleware and attaches CSP and x-nonce headers', async () => {
-      const req = new NextRequest('https://ez-esports.vercel.app/schedule');
+      const req = new NextRequest('https://ez-esports.vercel.app/apply');
       const res = await proxy(req);
 
       const nonce = req.headers.get('x-nonce');

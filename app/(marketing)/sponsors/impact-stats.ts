@@ -2,6 +2,7 @@ import 'server-only';
 import { getSeasonsWithGames } from '@/app/lib/db/queries';
 import { seasonStartYear } from '@/app/lib/school-roster-view';
 import { GAME_SLUGS } from '@/app/lib/constants';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 
 export interface ImpactStat {
   value: number;
@@ -57,6 +58,7 @@ export async function getImpactStats(now: Date = new Date()): Promise<ImpactStat
   try {
     h = summarizeSeasons(await getSeasonsWithGames(), now);
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load seasons for the Sponsors page', error);
   }
 

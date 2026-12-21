@@ -131,13 +131,13 @@ export async function portalLogin(
   }
 
   // Clear caches and enter the school manager portal
-  revalidatePath('/', 'layout');
+  revalidatePath('/(portal)/portal', 'layout');
   return redirect('/portal');
 }
 
 export async function portalLogout(): Promise<never> {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  revalidatePath('/', 'layout');
+  revalidatePath('/(portal)/portal', 'layout');
   redirect('/portal/login');
 }
