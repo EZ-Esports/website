@@ -1,7 +1,7 @@
 'use client';
 
 import Button from '@/app/components/ui/Button';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { cx } from '@/app/lib/cx';
 
 interface CutCTAProps {
@@ -13,7 +13,8 @@ interface CutCTAProps {
   className?: string;
   children: ReactNode;
   onPress?: () => void;
-  onClick?: () => void;
+  /** Receives the click event, so a caller can take over an in-page `#id` link (see `glideTo`). */
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 /**

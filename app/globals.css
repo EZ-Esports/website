@@ -485,3 +485,20 @@ select:not([multiple]):not([size]) {
     animation: none !important;
   }
 }
+
+/* Sponsors page motion (spec-077). The closing band's photo drifts in
+   slowly, once: a transform on an already loaded image, never a reason to
+   load more. Reduced motion switches it off outright. */
+@keyframes sponsors-drift {
+  from { transform: scale(1.12); }
+  to { transform: scale(1); }
+}
+.sponsors-drift {
+  animation: sponsors-drift 14s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sponsors-drift {
+    animation: none !important;
+  }
+}

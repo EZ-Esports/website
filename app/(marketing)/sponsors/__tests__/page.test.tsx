@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -19,6 +19,8 @@ vi.mock('@/app/lib/db/queries', () => queries);
 
 const { default: SponsorsPage, metadata } = await import('../page');
 const { summarizeSchoolYears } = await import('../impact-stats');
+const { PHOTOS } = await import('../photos');
+const { PHOTO_FILES, PHOTO_WIDTHS } = await import('../photo-files');
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `row-${i}` }));
 // One season row per game per school year, as the real table stores them:
@@ -106,7 +108,12 @@ describe('Sponsors page', () => {
     for (const file of ['nike.svg', 'roc-nation.png', 'gen-g.svg', 'bytedance.svg']) {
       expect(html).toContain(`/images/sponsors/${file}`);
     }
-    expect(html).toContain('href="#support"');
+    // The hero's two buttons glide down the page instead of opening email.
+    expect(html).toContain('Become a sponsor');
+    expect(html).toContain('href="#tiers"');
+    expect(html).toContain('See your impact');
+    expect(html).toContain('href="#impact"');
+    expect(html).not.toContain('Ways to support');
   });
 
   it('counts school years, not one season row per game', () => {
@@ -141,14 +148,59 @@ describe('Sponsors page', () => {
 
   it('builds every section, and the closing call to action offers email and /contact', async () => {
     const html = await renderPage();
-    for (const id of ['impact', 'students', 'reach', 'support', 'tiers']) {
+    for (const id of ['impact', 'students', 'reach', 'fund', 'tiers']) {
       expect(html).toContain(`id="${id}"`);
     }
-    expect(html).toContain('Fund something specific');
+    expect(html).toMatch(/Fund something <span[^>]*>specific/);
     expect(html).toContain('Tournament naming rights');
     expect(html).toContain('mailto:info@ezesports.org?subject=Sponsoring%20EZ%20Esports');
     expect(html).toContain('href="/contact"');
     expect(html).not.toMatch(/\$\d/);
+  });
+
+  it('opens an email about each opportunity card', async () => {
+    const html = await renderPage();
+    expect(html).toContain('mailto:info@ezesports.org?subject=Sponsoring%20EZ%20Esports%3A%20Power%20the%20broadcast');
+    expect(html).toContain('mailto:info@ezesports.org?subject=Sponsoring%20EZ%20Esports%3A%20Host%20a%20tournament%20day');
+  });
+
+  it('shows at most eight pre-sized local photos, with no transformations and nothing from Supabase', async () => {
+    const html = await renderPage();
+    expect(html).not.toMatch(/supabase\.co/);
+    expect(html).not.toMatch(/\/_next\/image\?url=%2Fimages%2F(gallery|sponsors)/);
+    expect(html).not.toMatch(/\/images\/gallery\//);
+    const slugs = new Set([...html.matchAll(/src="\/images\/sponsors\/photos\/([a-z-]+)-(?:640|1280)\.webp"/g)].map((m) => m[1]));
+    expect(slugs.size).toBe(Object.keys(PHOTOS).length);
+    expect(slugs.size).toBeLessThanOrEqual(8);
+    for (const tag of html.match(/<img[^>]*\/images\/sponsors\/photos\/[^>]*>/g) ?? []) {
+      expect(tag).toContain('loading="lazy"');
+      expect(tag).not.toContain('srcSet');
+    }
+  });
+
+  it('ships every derivative the page can ask for, each within the 150 KB budget', () => {
+    for (const { slug } of PHOTO_FILES) {
+      for (const width of PHOTO_WIDTHS) {
+        const file = resolve(process.cwd(), 'public/images/sponsors/photos', `${slug}-${width}.webp`);
+        expect(existsSync(file), file).toBe(true);
+        expect(statSync(file).size, file).toBeLessThanOrEqual(150 * 1024);
+      }
+    }
+  });
+
+  it('marks every photo and logo <Image> on the page unoptimized (only the hero wordmark is exempt)', () => {
+    const dir = resolve(process.cwd(), 'app/(marketing)/sponsors');
+    const sources = readdirSync(dir).filter((f) => f.endsWith('.tsx'));
+    let checked = 0;
+    for (const file of sources) {
+      const source = readFileSync(join(dir, file), 'utf8');
+      for (const tag of source.match(/<Image\b[\s\S]*?\/>/g) ?? []) {
+        if (tag.includes('/images/logos/wordmark.png')) continue;
+        checked += 1;
+        expect(tag, `${file}: ${tag.slice(0, 80)}`).toMatch(/\bunoptimized\b/);
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(3);
   });
 
   it('falls back to published figures and drops seasons when the database is down', async () => {
@@ -163,6 +215,6 @@ describe('Sponsors page', () => {
     expect(html).toContain('<span class="sr-only">40+</span>');
     expect(html).toContain('<span class="sr-only">1K+</span>');
     expect(html).not.toContain('School years');
-    expect(html).toContain('Fund something specific');
+    expect(html).toMatch(/Fund something <span[^>]*>specific/);
   });
 });
