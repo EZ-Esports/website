@@ -28,6 +28,13 @@ const CONTACT_EMAIL = mailto('Sponsoring EZ Esports');
  * under reduced motion in globals.css.
  */
 const ANCHOR_TARGET = 'scroll-mt-[89px]';
+/**
+ * "See your impact" targets the stats grid so it is never under the header.
+ * On a desktop tall enough to fit the impact band and the spotlight together
+ * (978 px of content under the 89 px header), the offset grows by the 200 px
+ * above the grid so the whole impact band, heading included, shows instead.
+ */
+const IMPACT_STATS_TARGET = 'scroll-mt-[89px] lg:[@media(min-height:1067px)]:scroll-mt-[289px]';
 
 const TIER_FEATURES = [
   { label: 'Logo on website', platinum: true, gold: true, community: true },
@@ -103,7 +110,7 @@ export default async function SponsorsPage() {
   return (
     <>
       {/* 1. Landing: unchanged split hero with the sponsor marquee closing the first screen. */}
-      <div className="flex flex-col lg:min-h-screen">
+      <div data-smooth-scroll className="flex flex-col lg:min-h-screen">
         <section className="relative overflow-hidden border-b border-line lg:flex lg:flex-1 lg:flex-col">
           <div
             className="pointer-events-none absolute inset-0"
@@ -191,7 +198,7 @@ export default async function SponsorsPage() {
               Student-founded in 2021. Still student-run, in all five boroughs.
             </p>
           </div>
-          <dl id="impact-stats" className={`${ANCHOR_TARGET} grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none`}>
+          <dl id="impact-stats" className={`${IMPACT_STATS_TARGET} grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none`}>
             {stats.map((stat) => (
               <div key={stat.label} className="relative flex flex-col bg-surface-sunken p-5 sm:p-7">
                 <span className="absolute inset-x-0 top-0 h-[3px] bg-accent" aria-hidden="true" />

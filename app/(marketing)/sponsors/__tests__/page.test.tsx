@@ -120,7 +120,7 @@ describe('Sponsors page', () => {
     expect(html).toContain('href="#tiers"');
     expect(html).toContain('See your impact');
     expect(html).toContain('href="#impact-stats"');
-    expect(html).toMatch(/<dl id="impact-stats" class="scroll-mt-\[89px\] /);
+    expect(html).toMatch(/<dl id="impact-stats" class="scroll-mt-\[89px\] lg:\[@media\(min-height:1067px\)\]:scroll-mt-\[289px\] /);
     expect(html).toMatch(/<section id="tiers"[^>]*class="[^"]*scroll-mt-\[89px\]/);
     expect(html).not.toMatch(/tabindex="-1"/i);
     expect(html).not.toContain('Ways to support');
