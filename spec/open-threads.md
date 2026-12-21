@@ -297,3 +297,8 @@ Tracked on GitHub; listed here so a later agent knows they exist. Check `gh issu
 
 - **Rules page not reconciled (owner decision).** `/rules` 1.3 limits Varsity to its "primary starting roster and registered substitutes", bars playing both tiers in one match week and locks a JV player to Varsity after three call-ups; 1.5 requires mid-season substitutions to be approved 48 hours ahead. The upload check enforces none of the last three and does not count call-ups.
 - **No minimum of Varsity players (decided 5 Dec 2026: keep as is).** A side made entirely of JV players is accepted for a Varsity match, so pasting the JV game IDs into the Varsity match between the same two schools completes it; the later JV submission is then refused as already counted, and staff have to fix it. The owner chose not to require a match-roster player per side.
+
+## Sponsors support page (spec-077)
+
+- **About page live counts (low priority).** `/sponsors` and About both show the published "40+ Schools" and "1K+"/"1,000+" students (owner's choice, 21 Dec 2026). Read-only on 21 Dec 2026 the DB held 30 schools that had joined a season and 978 distinct non-coach students. About still fetches unused `_schoolCount`/`_playerCount`; revisit if the published figures should become live.
+- **Bundled logos are a fallback only.** If staff upload a logo in `/admin/sponsors`, it replaces the bundled one; a new sponsor needs either an upload or a new entry in `app/lib/sponsor-logos.ts` with a single-colour file.

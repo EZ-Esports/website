@@ -71,7 +71,7 @@ export default async function RootLayout({
   await headers();
 
   return (
-    <html lang="en" className="notranslate" translate="no">
+    <html lang="en" className="notranslate" translate="no" data-scroll-behavior="smooth">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

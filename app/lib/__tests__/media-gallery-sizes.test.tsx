@@ -150,7 +150,9 @@ describe('Gallery image tiers: thumbnails in grids, full image only in the light
 
   describe('SponsorMarquee.tsx', () => {
     it('sets explicit sizes="130px" on sponsor logo images', () => {
-      expect(read('app/(marketing)/sponsors/SponsorMarquee.tsx')).toContain('sizes="130px"');
+      // The marquee draws each logo through SponsorLogo, which owns the <Image>.
+      expect(read('app/(marketing)/sponsors/SponsorMarquee.tsx')).toContain('<SponsorLogo');
+      expect(read('app/(marketing)/sponsors/SponsorLogo.tsx')).toContain('sizes="130px"');
     });
 
     it('renders sponsor logos unoptimized (raw src, no /_next/image transformation)', () => {

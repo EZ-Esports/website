@@ -485,3 +485,34 @@ select:not([multiple]):not([size]) {
     animation: none !important;
   }
 }
+
+/* Sponsors page reveal (spec-077): a CSS scroll-driven animation, so no
+   JavaScript runs and nothing is hidden on the server. Browsers without
+   `animation-timeline` and visitors who prefer reduced motion just see the
+   content. Opacity and transform only, so nothing shifts layout. An
+   ancestor with `overflow: hidden` is a scroll container and would own the
+   view timeline (the reveal would never run), so those sections use
+   `overflow-clip` instead. */
+/* Smooth in-page anchor jumps on /sponsors only (its hero links). Scoped with
+   :has() so programmatic scrolls elsewhere (portal tour, handbook zoom) stay
+   instant. `data-scroll-behavior="smooth"` on <html> keeps route changes
+   instant, as the Next docs require for smooth scrolling. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-smooth-scroll]) {
+    scroll-behavior: smooth;
+  }
+}
+
+@keyframes sponsors-reveal {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sponsors-reveal {
+      animation: sponsors-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}

@@ -23,6 +23,8 @@ interface SectionHeaderProps {
   lead?: string;
   align?: 'left' | 'center';
   as?: HeadingLevel;
+  /** Id for the heading, so a section can point `aria-labelledby` at it. */
+  id?: string;
   className?: string;
 }
 
@@ -37,13 +39,13 @@ const headingSizeByLevel: Record<HeadingLevel, string> = {
   h3: 'text-2xl sm:text-3xl md:text-4xl',
 };
 
-export function SectionHeader({ eyebrow, title, lead, align = 'center', as: Heading = 'h2', className = '' }: SectionHeaderProps) {
+export function SectionHeader({ eyebrow, title, lead, align = 'center', as: Heading = 'h2', id, className = '' }: SectionHeaderProps) {
   return (
     <div className={cx(alignStyles[align], 'mb-12', className)}>
       {eyebrow && (
         <Eyebrow className="mb-3 block">{eyebrow}</Eyebrow>
       )}
-      <Heading className={cx('font-black tracking-tight text-foreground', headingSizeByLevel[Heading])}>
+      <Heading id={id} className={cx('font-black tracking-tight text-foreground', headingSizeByLevel[Heading])}>
         {title}
       </Heading>
       <GradientRule center={align === 'center'} className="mt-4" />
