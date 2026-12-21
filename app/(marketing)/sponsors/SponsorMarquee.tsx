@@ -1,11 +1,11 @@
 'use client';
 
-import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import AutoScroll from 'embla-carousel-auto-scroll';
 import { Button, ToggleButton } from 'react-aria-components';
 import { usePrefersReducedMotion } from '@/app/lib/hooks/usePrefersReducedMotion';
+import SponsorLogo from './SponsorLogo';
 
 export interface MarqueeSponsor {
   id: string;
@@ -106,24 +106,13 @@ export default function SponsorMarquee({ sponsors }: { sponsors: MarqueeSponsor[
         ref={emblaRef}
         className="overflow-hidden select-none touch-pan-y [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]"
       >
-        <div className="flex items-center gap-10">
+        <div className="flex items-center gap-8">
           {items.map((item, i) => (
-            <div key={`${item.id}-${i}`} className="flex shrink-0 items-center justify-center">
-              {item.logoUrl ? (
-                <Image
-                  src={item.logoUrl}
-                  alt={`${item.name} logo`}
-                  width={130}
-                  height={40}
-                  sizes="130px"
-                  unoptimized
-                  className="h-8 w-auto object-contain opacity-90"
-                />
-              ) : (
-                <span className="whitespace-nowrap text-base font-black uppercase tracking-wide text-foreground-muted">
-                  {item.name}
-                </span>
-              )}
+            <div
+              key={`${item.id}-${i}`}
+              className="flex h-12 shrink-0 items-center justify-center px-4 text-foreground-secondary transition-colors duration-300 hover:text-foreground"
+            >
+              <SponsorLogo name={item.name} logoUrl={item.logoUrl} height={1.75} />
             </div>
           ))}
         </div>
