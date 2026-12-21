@@ -124,11 +124,12 @@ describe('Sponsors page', () => {
     expect(html).toContain('See your impact');
     expect(html).toContain('href="#impact"');
     expect(html).not.toContain('Ways to support');
+    expect(html).not.toContain('sign-ups, week one');
   });
 
-  it('counts completed school years and distinct games, not season rows', () => {
-    expect(summarizeSeasons(SEASON_ROWS, NOW)).toEqual({ completedYears: 4, firstYear: '2022-23', gameTitles: 3 });
-    expect(summarizeSeasons([], NOW)).toEqual({ completedYears: 0, firstYear: null, gameTitles: 0 });
+  it('counts completed school years, not season rows', () => {
+    expect(summarizeSeasons(SEASON_ROWS, NOW)).toEqual({ completedYears: 4, firstYear: '2022-23' });
+    expect(summarizeSeasons([], NOW)).toEqual({ completedYears: 0, firstYear: null });
     // School years roll over on 1 July.
     expect(currentSchoolYearStart(new Date(2026, 5, 30))).toBe(2025);
     expect(currentSchoolYearStart(new Date(2026, 6, 1))).toBe(2026);
@@ -140,7 +141,7 @@ describe('Sponsors page', () => {
     for (const [value, label] of [
       ['37', 'Schools'],
       ['812', 'Student players'],
-      ['3', 'Game titles'],
+      ['6', 'Game titles offered'],
       ['4', 'School years'],
     ]) {
       expect(html).toContain(label);
@@ -184,7 +185,7 @@ describe('Sponsors page', () => {
     expect(fund).toContain('alt="Students crowding around a monitor to watch a Valorant round"');
   });
 
-  it('removes Talk to us and puts the closing band straight under the tiers table', async () => {
+  it('removes Talk to us and the closing band follows the tiers section', async () => {
     const html = await renderPage();
     expect(html).not.toContain('Talk to us');
     const afterTiers = html.slice(html.indexOf('id="tiers"'));
@@ -266,7 +267,8 @@ describe('Sponsors page', () => {
     expect(html).toContain('<span class="sr-only">40+</span>');
     expect(html).toContain('<span class="sr-only">1K+</span>');
     expect(html).not.toContain('School years');
-    expect(html).not.toContain('Game titles');
+    // Game titles come from the site's own list, not the database.
+    expect(html).toContain('Game titles offered');
     expect(html).toMatch(/What you&#x27;ll be <span[^>]*>funding/);
   });
 });

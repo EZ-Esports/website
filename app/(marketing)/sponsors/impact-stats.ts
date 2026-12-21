@@ -5,6 +5,7 @@ import {
   getSeasonsWithGames,
 } from '@/app/lib/db/queries';
 import { seasonStartYear } from '@/app/lib/school-roster-view';
+import { GAME_SLUGS } from '@/app/lib/constants';
 
 export interface ImpactStat {
   value: number;
@@ -16,8 +17,9 @@ export interface ImpactStat {
 /**
  * Fallbacks are the figures the About page already publishes ("40+ Schools",
  * "1K+ Players"), so a database outage never shows a number the site doesn't
- * already stand behind. Game titles and school years have no published
- * figure, so on failure they are left out rather than guessed.
+ * already stand behind. Game titles come from the site's own list
+ * (`GAME_SLUGS`). School years have no published figure, so on failure
+ * that stat is left out rather than guessed.
  */
 const PUBLISHED_SCHOOLS = { value: 40, suffix: '+' } as const;
 const PUBLISHED_PLAYERS = { value: 1, suffix: 'K+' } as const;
@@ -46,13 +48,12 @@ export function currentSchoolYearStart(now: Date): number {
  * per school year, named for the year (`2025-26`), so years are distinct
  * names, not rows. A year counts as completed once the school year after it
  * has begun (by date, not by `is_active`, which only marks the season the
- * public site shows per game). Game titles are the distinct games that have
- * run at least one season.
+ * public site shows per game).
  */
 export function summarizeSeasons(
   seasons: { name: string; gameId: string }[],
   now: Date,
-): { completedYears: number; firstYear: string | null; gameTitles: number } {
+): { completedYears: number; firstYear: string | null } {
   const current = currentSchoolYearStart(now);
   const completed = [...new Set(seasons.map((s) => s.name.trim()))]
     .filter((name) => {
@@ -63,7 +64,6 @@ export function summarizeSeasons(
   return {
     completedYears: completed.length,
     firstYear: completed[0] ?? null,
-    gameTitles: new Set(seasons.map((s) => s.gameId)).size,
   };
 }
 
@@ -95,9 +95,8 @@ export async function getImpactStats(now: Date = new Date()): Promise<ImpactStat
       detail: 'On a school roster since the league began',
     },
   ];
-  if (h && h.gameTitles > 0) {
-    stats.push({ value: h.gameTitles, label: 'Game titles', detail: 'Each with its own league season' });
-  }
+  // The titles the league offers, as the homepage game showcase lists them.
+  stats.push({ value: GAME_SLUGS.length, label: 'Game titles offered', detail: 'From Valorant to League of Legends' });
   if (h && h.completedYears > 0) {
     stats.push({
       value: h.completedYears,

@@ -220,21 +220,6 @@ export default async function SponsorsPage() {
               <div className="grid grid-cols-3 grid-rows-2 gap-3">
                 <div className="relative col-span-2 row-span-2 overflow-hidden rounded-2xl border border-line">
                   <SponsorPhotoImage photo={PHOTOS.competing} sizes="(min-width: 1024px) 420px, 66vw" className="h-full w-full object-cover" />
-                  {/*
-                    The site's cut-corner shape (CutCTA's clip) as a solid pink
-                    block sitting flush in the photo's bottom-left corner: no
-                    border, no shadow, no floating card. The photo's own
-                    rounding clips its outer corner.
-                  */}
-                  <p
-                    className="absolute bottom-0 left-0 flex items-baseline gap-2 bg-accent py-2 pl-3 pr-6 text-on-accent [clip-path:polygon(0_0,calc(100%-14px)_0,100%_14px,100%_100%,0_100%)] sm:py-3 sm:pl-4 sm:pr-8"
-                    aria-hidden="true"
-                  >
-                    <span className="text-xl font-black leading-none min-[400px]:text-2xl sm:text-4xl">200+</span>
-                    <span className="whitespace-nowrap text-[10px] font-extrabold uppercase leading-tight tracking-wider min-[400px]:text-[11px] sm:text-xs">
-                      sign-ups, week one
-                    </span>
-                  </p>
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-line">
                   <SponsorPhotoImage photo={PHOTOS.leagueWall} width={640} className="h-full w-full object-cover" />
@@ -344,7 +329,7 @@ export default async function SponsorsPage() {
         id="tiers"
         tabIndex={-1}
         aria-labelledby="tiers-heading"
-        className={`bg-surface-raised pb-10 pt-16 md:pb-14 md:pt-24 ${GLIDE_TARGET}`}
+        className={`border-b border-line bg-surface-raised py-16 md:py-24 ${GLIDE_TARGET}`}
       >
         <div className="container mx-auto max-w-6xl px-4">
           <SectionHeader
@@ -422,7 +407,7 @@ export default async function SponsorsPage() {
         </div>
       </section>
 
-      {/* 7. Closing call to action over a full-bleed photo, straight under the tiers table. */}
+      {/* 7. Closing call to action over a full-bleed photo. */}
       <section aria-labelledby="closing-heading" className="relative isolate overflow-hidden">
         <SponsorPhotoImage photo={PHOTOS.arenaGroup} sizes="100vw" fill decorative className="-z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-surface/80" aria-hidden="true" />

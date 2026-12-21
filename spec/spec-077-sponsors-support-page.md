@@ -17,17 +17,17 @@ The page was the split landing (from spec-076's model), the marquee, and one tie
 - **Section order** (one `h1`, each section an `h2` with `aria-labelledby`; every section lead sits under its title, never in a column beside it):
   1. Landing and marquee. "Join others in supporting EZ Esports" is `text-foreground` (white).
   2. `#impact`: the live stats band on `surface-sunken`, with a pink top rule on each stat.
-  3. `#students` spotlight: a three-photo collage (one large, two stacked) and the 200+ mark, then one two-line paragraph, the mission quote, and links to `/leadership` and `/about`. The 200+ mark is a solid pink block flush in the large photo's bottom-left corner, cut on its top-right corner with the same clip as `CutCTA`, labelled "sign-ups, week one". It has no border, shadow or floating card.
+  3. `#students` spotlight: a three-photo collage (one large, two stacked) then one two-line paragraph, the mission quote, and links to `/leadership` and `/about`.
   4. `#reach` "Who you reach": the About page's four outcome figures, set large over a full-bleed crowd photo. Below `lg` a flat `bg-surface/85` overlay brings the text to 4.5:1. From `lg` up it is a dark left-to-right gradient.
   5. `#fund` "Where it goes" / "What you'll be funding": three static photo cards.
   6. `#tiers`: the existing tier table, with unchanged rows and a `caption`. `TierMark` hides the ✓/— glyph and reads out a visually hidden "Included"/"Not included", wrapped in a `relative` span so the `sr-only` text can't widen the page on phones. There is no button under the table, and the section's bottom padding is short.
-  7. Closing band "Keep the league free for the next school", directly under the tiers table: a full-bleed group photo, the email CTA and a `/contact` outline CTA.
+  7. Closing band "Keep the league free for the next school", after the tiers section (which keeps its full bottom padding): a full-bleed group photo, the email CTA and a `/contact` outline CTA.
   Copy is cut to a line or two per section; photos carry the rest.
 - **No prices, static cards.** Nothing in the codebase quotes a dollar amount, so each of the three cards (Power the broadcast, Host a tournament day, Back the student staff) says in one line what the money does and names the tier perk it pairs with (Broadcast overlay placement, Tournament naming rights, Brand presence at events). The cards are not links and have no number badges, no hover or press animation and no call to action. The page's email CTAs are in the closing band. The card photos have descriptive alt text.
 - **Statistics** are lifetime figures from the database, or figures the site already publishes:
   - Schools: new `getCachedLifetimeSchoolCount()` (tags `teams`, `schools`), `count(distinct school_id)` over `season_schools` joined to non-deleted schools. It counts schools that have ever joined a league season, active or not. Fallback "40+" (the About page scoreboard).
   - Student players: `getCachedStudentPlayerCount()` (tag `players`), `count(distinct member_id)` over `players` where `role <> 'coach'`. It counts every student ever on a school roster, each once. Fallback "1K+" (About).
-  - Game titles: the distinct games among `getSeasonsWithGames()` rows, meaning games that have run at least one league season. The DB has game rows only for Valorant, League of Legends, TFT and TETR.IO, so the six homepage showcase slugs (`GAME_SLUGS`) are no longer used for this figure.
+  - Game titles offered: `GAME_SLUGS.length` (6), the titles the homepage showcase lists. Round 4: the owner asked to restore this figure after round 3 had switched it to the 4 games with DB seasons; the owner says the league runs more titles than the DB records.
   - School years: distinct season names whose school year has ended, by date: a year rolls over on 1 July (`currentSchoolYearStart`), so on 21 Dec 2026 the 2026-27 year is in progress and not counted. The rule does not use `is_active`, which only marks the season the public site shows per game. The detail names the first year.
   - Games and years come from one query, so if it fails both are dropped and the band shows two stats.
   - Credential line: founded 2021, student-run, five boroughs (homepage Our Story, About history).
@@ -39,7 +39,7 @@ The page was the split landing (from spec-076's model), the marquee, and one tie
   |---|---|---|---|
   | Schools | 30 | 30 schools with a season membership | 31 non-deleted schools in all (one has never joined a season); 30 active; 28 have played a recorded match |
   | Student players | 978 | 978 distinct non-coach `member_id`s | 822 of them were on a roster that played a recorded match |
-  | Game titles | 4 | 4 games with seasons (Valorant 6, TETR.IO 4, LoL 3, TFT 3) | TFT has 88 rostered players and no head-to-head match rows (lobby format); only 3 games have match rows |
+  | Game titles offered | 6 (restored in round 4; was 4 in round 3) | 4 games with seasons (Valorant 6, TETR.IO 4, LoL 3, TFT 3) | TFT has 88 rostered players and no head-to-head match rows (lobby format); only 3 games have match rows |
   | School years | 5 | 6 season names, 2021-22 to 2026-27; 5 finished | `is_active` is set on 2023-24, 2025-26 and 2026-27 seasons, so it is not a completion flag |
 
 - **Count-up.** `CountUp` server-renders the final number (correct without JS and in tests), and counts up from zero only if the number starts off screen, the first time it scrolls 60% into view (1.4 s ease-out). Already visible on load: no reset, so no flash. Reduced motion: never animates. The animated digits are `aria-hidden`; a visually hidden copy carries the final value.
@@ -82,3 +82,4 @@ The page was the split landing (from spec-076's model), the marquee, and one tie
 - Round 2 review fixes (fourth commit): no-JS-safe `Reveal`, mobile reach overlay, valid reach `dl`, (card changes superseded by round 3), srcset for the large photos, no drift, hash on glide, About-page wording for the 1/3 figure, liu-arena alt text.
 - Round 2 (third commit): hero glide buttons, photos and motion as above; verified at 1440x900 and 375x812 on the dev server (no horizontal overflow; both hero buttons land their section at 89 px with focus on it), headless Chrome for full-page screenshots.
 - Review fixes (second commit): distinct school years and distinct student players instead of row counts, relabelled stats, `next/link` for internal links, tier marks announced as text, marquee repeats hidden from assistive tech, `CountUp` on the shared `usePrefersReducedMotion` hook, diacritic-folding name normalization.
+- Round 4: removed the 200+ overlay from the spotlight photo, restored the tiers section's full bottom padding so the closing band sits lower again, and restored "Game titles offered" to `GAME_SLUGS.length` (6) at the owner's request.
