@@ -2,7 +2,7 @@
 
 - **Spec ID:** spec-077
 - **Title:** `/sponsors` becomes a full "support us" page, with real sponsor logos
-- **Status:** Implemented, unmerged. No migration.
+- **Status:** Merged 2026-12-21 (PR #373). No migration.
 - **PR / Commit:** - (branch `feat/sponsors-support-page`)
 - **Date:** 2026-12-21
 - **Scope:** `app/(marketing)/sponsors/page.tsx`, new `CountUp.tsx`, `NativeHashLink.tsx`, `SponsorLogo.tsx`, `SponsorPhotoImage.tsx`, `impact-stats.ts`, `photos.ts`, `photo-files.ts`, `SponsorMarquee.tsx` (logo rendering only), new `app/lib/sponsor-logos.ts`, `scripts/build-sponsor-photos.ts`, `public/images/sponsors/*` (logos and `photos/`), `app/layout.tsx` (`scroll-smooth` and `data-scroll-behavior="smooth"` on `<html>`), `app/globals.css` (the `sponsors-reveal` block), `SectionHeader` (optional heading `id`, for `aria-labelledby`), and tests. `CutCTA`, `/contact`'s `PickTopicLink`, the shared `ScrollReveal` and all modals are untouched; they match `main`.
