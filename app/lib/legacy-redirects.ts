@@ -16,7 +16,10 @@ export function legacyRedirects() {
     permanent: !has || has.key === 'game',
     ...(has ? { has: [{ type: 'query' as const, ...has }] } : {}),
   });
-  const param = (key: string) => ({ key, value: `(?<key>[^/]+)` });
+  // The value becomes a path segment in the Location header, so only what a season name or
+  // tournament slug is made of: `..` would redirect to itself for ever, and non-ASCII is not a
+  // legal header. Anything else matches no rule and gets the current page.
+  const param = (key: string) => ({ key, value: '(?<key>[A-Za-z0-9][A-Za-z0-9 _.-]*)' });
 
   const gameRules = GAME_SLUGS.flatMap((slug) => {
     if (GAMES[slug].competitionModel !== 'tournament') {

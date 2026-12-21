@@ -50,6 +50,23 @@ describe('old season query links', () => {
     expect((await destination(from))?.pathname).toBe(to);
   });
 
+  it.each(['2024-25', 'Fall%202024', 'Spring_Open.v2'])('accepts the season name %s', async (name) => {
+    expect((await destination(`/valorant/standings?season=${name}`))?.pathname).toContain('/seasons/');
+  });
+
+  // `..` looped and non-ASCII answered 500: neither may reach a Location header.
+  it.each(['..', '.', '.%2E', '%E2%9C%93', '2025-26%E2%9C%93', 'a%2Fb', 'a%0D%0Ab', '%20', ''])(
+    'does not redirect ?season=%s by its value',
+    async (value) => {
+      expect(await destination(`/valorant/standings?season=${value}`)).toBeNull();
+      expect(await destination(`/valorant/schedule?season=${value}`)).toBeNull();
+      expect(await destination(`/osu/bracket?season=${value}`)).toBeNull();
+      expect(await destination(`/osu/bracket?tournament=${value}`)).toBeNull();
+      // A tournament game still moves to its bracket, which shows the current one.
+      expect((await destination(`/osu/schedule?season=${value}`))?.pathname).toBe('/osu/bracket');
+    }
+  );
+
   // A browser remembers a permanent redirect, and a renamed season would stay wrong in it.
   it('is temporary where the destination names a season from the query', async () => {
     for (const rule of await nextConfig.redirects!()) {

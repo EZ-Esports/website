@@ -38,6 +38,9 @@ remember where a renamed season led. The router passes the old query on and the 
 Only views with in-page filters (standings, schedule, teams) remove it from the address; on bracket
 and archive pages it stays. `SeasonSelect` never carries it to the next page, where the router would
 redirect on it (`carriedQuery`).
+A query value becomes part of the `Location` header only when it looks like a season name or
+tournament slug (letters, digits, space, `_.-`, starting with a letter or digit): `..` looped and
+non-ASCII answered 500. Anything else renders the current page.
 
 ### Filters
 
