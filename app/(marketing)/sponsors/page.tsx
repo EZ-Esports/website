@@ -425,9 +425,9 @@ export default async function SponsorsPage() {
               id="closing-heading"
               className="text-balance text-3xl font-black uppercase leading-tight tracking-tight text-foreground sm:text-5xl"
             >
-              Keep the league free for <span className="text-accent">the next school</span>
+              Become a sponsor <span className="text-accent">today</span>
             </h2>
-            <p className="mx-auto mt-6 max-w-md leading-relaxed text-foreground-secondary sm:text-lg">
+            <p className="mx-auto mt-6 max-w-md leading-relaxed text-foreground sm:text-lg">
               Schools join at no cost. Partners make the next season happen.
             </p>
             <div className="mt-10 flex flex-wrap justify-center gap-3">
