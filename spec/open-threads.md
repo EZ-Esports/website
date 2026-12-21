@@ -48,7 +48,7 @@ The resume feature itself is merged (PR #190, `9ba693b`); the private `staff-res
 
 ## Product / legal gaps
 
-- **Custom domain `ezesports.org`:** `CANONICAL_APP_URL` in `app/lib/constants.ts` is now `https://ezesports.org`, and the sitemap/`metadataBase` follow it. Not verified from code: that DNS and Vercel actually serve the domain and redirect the `ez-esports.vercel.app` host to it. Tracked with the SEO work in [issue #244](https://github.com/EZ-Esports/website/issues/244).
+- **Custom domain `ezesports.org`:** `CANONICAL_APP_URL` in `app/lib/constants.ts` is now `https://ezesports.org`, and the sitemap/`metadataBase` follow it. Checked 21 Dec 2026: Vercel serves the apex and redirects `www` to it ([incidents](incidents.md) #30). The old `ez-esports.vercel.app` host returns 404 rather than redirecting, so old links to it are dead. Tracked with the SEO work in [issue #244](https://github.com/EZ-Esports/website/issues/244).
 - **Parental media release / NY Ed Law § 2-D and rules/Parents' Bill of Rights are unmerged.** `origin/feat/issue-105-league-rules` and `origin/feat/issue-106-parents-bill-of-rights` are not ancestors of `main` (`9603475`, `8215457` live on those branches). `/terms` and `/rules` exist on main; check the branches before assuming their content is what ships.
 - **Advisor roster RBAC — not in the repo.** Form collects advisor fields; there is no advisor-scoped permission model. Access is twelve `MANAGE_*` flags plus `ADMINISTRATOR`.
 - **Apply wording mismatch.** Header CTA and page `<title>` (`apply/page.tsx`): “Apply to Play” ([spec-068](spec-068-nav-bar-rework.md)). Apply heading: “Submit Interest” (`3afc647` #94, `f9eeabc` #95). `/about` hero and bottom CTAs still “Apply Now”; footer link label is “Apply.”
