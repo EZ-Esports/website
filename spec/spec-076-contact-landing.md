@@ -2,7 +2,7 @@
 
 - **Spec ID:** spec-076
 - **Title:** `/contact` opens with a full landing that mirrors `/sponsors`
-- **Status:** In Progress (unmerged). No migration.
+- **Status:** Merged 2026-12-20 (PR #371). No migration.
 - **PR / Commit:** -
 - **Date:** 2026-12-20
 - **Scope:** `app/(marketing)/contact/page.tsx`, `app/globals.css` (contact motion block), `app/lib/constants.ts` (`HERO_ROUTES`), tests. Reworks the layout from [spec-075](spec-075-contact-page.md); the picker (`ContactRouter.tsx`), `topics.ts` and `CopyEmailButton.tsx` are unchanged.

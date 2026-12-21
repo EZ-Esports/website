@@ -111,7 +111,7 @@ Every `spec-00x` document must follow this structure:
 | [`spec-073`](spec-073-handbook-egress.md) | Handbook Egress | - | 2026-12-18 | Implemented, unmerged; no migration | The handbook PDF opens with range requests and reads only the pages on screen (Read as text and search read all), and staff uploads get their JPEG photos recompressed in the browser (quality 70, 1100 px). Re-upload needed for compression to take effect. Builds on spec-021. |
 | [`spec-074`](spec-074-footer-columns.md) | Footer Columns and LinkedIn | PR #368 | 2026-12-19 | Merged 2026-12-19; no migration | Footer links are grouped into five labelled columns (Who We Are, Get Involved, Competition, Legal, Portals), and LinkedIn joins the socials. |
 | [`spec-075`](spec-075-contact-page.md) | Contact Page | PR #370 | 2026-12-19 | Merged 2026-12-19; no migration | Public `/contact` page with a topic picker that routes to existing pages or a pre-filled email; Contact nav tab and footer link. |
-| [`spec-076`](spec-076-contact-landing.md) | Contact Landing | - | 2026-12-20 | Implemented, unmerged; no migration | `/contact` opens with a full-height split landing mirroring `/sponsors` (wordmark and direct channels on the right, a pink "Find what you're looking for" button into the picker), then a centred picker whose panels end in one pink button; `/contact` joins `HERO_ROUTES`. |
+| [`spec-076`](spec-076-contact-landing.md) | Contact Landing | PR #371 | 2026-12-20 | Merged 2026-12-20; no migration | `/contact` opens with a full-height split landing mirroring `/sponsors` (wordmark and direct channels on the right, a pink "Find what you're looking for" button into the picker), then a centred picker whose panels end in one pink button; `/contact` joins `HERO_ROUTES`. |
 
 ---
 
