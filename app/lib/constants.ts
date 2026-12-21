@@ -41,6 +41,7 @@ export const HERO_ROUTES = [
   ROUTES.news,
   ROUTES.careers,
   ROUTES.sponsors,
+  ROUTES.contact,
   ROUTES.privacy,
   ROUTES.rules,
 ];

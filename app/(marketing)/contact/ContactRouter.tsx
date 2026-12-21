@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { FiArrowRight, FiArrowUpRight } from 'react-icons/fi';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 import CutCTA from '@/app/components/ui/CutCTA';
-import { CONTACT_TOPICS, mailtoHref } from './topics';
+import { CONTACT_TOPICS, mailtoHref, topicFromHash } from './topics';
 
 const SECONDARY_LINK =
-  'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-line px-4 text-sm font-bold text-foreground transition-colors hover:border-accent/60 hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+  'inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 sm:w-auto rounded-lg border border-accent/60 px-4 text-sm font-bold text-foreground transition-colors hover:border-accent hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 /** "What are you reaching out about?" picker that routes each topic to the page or email that handles it. */
 export default function ContactRouter() {
@@ -16,6 +16,46 @@ export default function ContactRouter() {
   const pickerRef = useRef<HTMLDivElement>(null);
   const topic = CONTACT_TOPICS.find((t) => t.id === topicId) ?? CONTACT_TOPICS[0];
   const mailto = mailtoHref(topic);
+  const links = topic.links.length > 0 && (
+    <ul className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
+      {topic.links.map((link) => (
+        <li key={link.href}>
+          <Link
+            href={link.href}
+            className={SECONDARY_LINK}
+            {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >
+            {link.icon && <link.icon className="h-4 w-4" aria-hidden />}
+            {link.label}
+            {link.external && (
+              <>
+                <FiArrowUpRight className="h-4 w-4" aria-hidden />
+                <span className="sr-only"> (opens in new tab)</span>
+              </>
+            )}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+
+  const primary = (
+    <CutCTA href={topic.primary?.href ?? mailto} external={topic.primary?.external} className="w-full sm:w-auto">
+      {topic.primary?.label ?? 'Email us'}
+      <FiArrowRight className="h-4 w-4" aria-hidden />
+    </CutCTA>
+  );
+
+  // A `#topic-<id>` hash (from the hero shortcuts, or a shared link) opens that topic.
+  useEffect(() => {
+    const sync = () => {
+      const id = topicFromHash(window.location.hash);
+      if (id) setTopicId(id);
+    };
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
 
   // Number keys jump to a topic, only while focus is inside the picker
   // (WCAG 2.1.4: single-key shortcuts must not fire page-wide). Focus moves
@@ -30,7 +70,7 @@ export default function ContactRouter() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-8">
+    <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,44rem)] lg:justify-center xl:grid-cols-[20rem_minmax(0,44rem)] lg:gap-8">
       <div ref={pickerRef} onKeyDown={onPickerKeyDown}>
         <RadioGroup value={topicId} onChange={setTopicId} aria-describedby="contact-picker-keys">
           <Label className="mb-3 block text-xs font-bold uppercase tracking-widest text-accent">
@@ -72,59 +112,36 @@ export default function ContactRouter() {
 
       <section
         aria-labelledby="contact-topic-title"
-        className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised/60 shadow-2xl shadow-black/20 lg:mt-7"
+        className="flex flex-col self-start overflow-hidden rounded-2xl border border-line bg-surface-raised/60 shadow-2xl shadow-black/20 lg:mt-7"
       >
         {/* Top rule: a faint track, with the solid pink line redrawn (re-keyed) on each topic change. */}
         <div className="h-[3px] bg-accent/20" aria-hidden="true">
           <div key={topic.id} className="contact-draw h-full bg-accent" />
         </div>
-        <div className="flex flex-1 flex-col items-start justify-center gap-6 p-6 sm:p-10">
+        <div className="flex flex-col items-center gap-6 p-6 text-center sm:p-10 lg:p-8 xl:p-10">
           {/* Stable live region, announced once per change; the keyed child inside it swaps and rises in. */}
           <div aria-live="polite">
             <div key={topic.id} className="contact-rise [--contact-delay:120ms]">
-              <h2 id="contact-topic-title" className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
+              <h3 id="contact-topic-title" className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
                 {topic.title}
-              </h2>
-              <p className="mt-3 max-w-xl leading-relaxed text-foreground-secondary">{topic.description}</p>
+              </h3>
+              <p className="mx-auto mt-3 max-w-xl leading-relaxed text-foreground-secondary">{topic.description}</p>
             </div>
           </div>
 
-          <div key={`actions-${topic.id}`} className="contact-rise flex w-full flex-col items-start gap-6 [--contact-delay:200ms]">
-            <CutCTA href={topic.primary?.href ?? mailto} external={topic.primary?.external} className="w-full sm:w-auto">
-              {topic.primary?.label ?? 'Write the email'}
-              <FiArrowRight className="h-4 w-4" aria-hidden />
-            </CutCTA>
+          {/*
+            Centred: any secondary links, then the pink button at the bottom of
+            every topic (a pre-filled email only for Something else). On phones every button takes the full width.
+          */}
+          <div key={`actions-${topic.id}`} className="contact-rise flex w-full flex-col items-center gap-6 [--contact-delay:200ms]">
+            {links}
+            {primary}
 
-            <ul className="flex flex-wrap gap-2">
-              {topic.links.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className={SECONDARY_LINK}
-                    {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  >
-                    {link.label}
-                    {link.external && (
-                      <>
-                        <FiArrowUpRight className="h-4 w-4" aria-hidden />
-                        <span className="sr-only"> (opens in new tab)</span>
-                      </>
-                    )}
-                  </Link>
-                </li>
-              ))}
-              {topic.primary && (
-                <li>
-                  <a href={mailto} className={SECONDARY_LINK}>
-                    Email us instead
-                  </a>
-                </li>
-              )}
-            </ul>
-
-            <p className="text-xs text-foreground-muted">
-              Emailing us? The subject &ldquo;{topic.subject}&rdquo; is filled in for you.
-            </p>
+            {!topic.primary && (
+              <p className="text-xs text-foreground-muted">
+                The email opens with the subject &ldquo;{topic.subject}&rdquo; filled in for you.
+              </p>
+            )}
           </div>
         </div>
       </section>

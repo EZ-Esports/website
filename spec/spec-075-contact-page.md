@@ -16,10 +16,10 @@ The site had no contact page; the email address and social links were scattered 
 - A "What are you reaching out about?" radio group (join the league, staff, sponsorship, press, something else) routes each topic to the existing page that handles it (`/apply`, `/careers`, `/sponsors`) or to a pre-filled `mailto:` link. Topics live in `contact/topics.ts`.
 - Direct channels below it: info@ezesports.org (with a copy button for visitors without a mail app), Discord, Instagram and LinkedIn, the last three read from `SOCIAL_LINKS`.
 - Student questions point to a Discord ticket (`#open-a-ticket`), as the Student Handbook does.
-- No photo hero, so `/contact` is not in `HERO_ROUTES` and keeps the solid header.
+- No photo hero, so `/contact` is not in `HERO_ROUTES` and keeps the solid header. (Superseded by [spec-076](spec-076-contact-landing.md): the page now opens with a landing and is a hero route.)
 - "Contact" is a top-level nav tab after Support EZE, and a footer link under Get Involved.
 
-### Visual design
+### Visual design (superseded by [spec-076](spec-076-contact-landing.md) for the hero, intro and channels layout)
 
 - Built to match the sibling marketing pages (`/sponsors`, `/careers`): `Eyebrow` + uppercase black `h1` with the accent word in pink, `rounded-lg`/`rounded-2xl` cards on `border-line`, and flat brand pink (`--accent`) only for emphasis and state. No indigo `--accent-secondary`, gradients, glows or textures. The only page-specific CSS is the `contact-*` motion block in `globals.css` (two keyframes).
 - The intro line stays on one line from `md` up (`md:whitespace-nowrap`); on phones it may wrap, but "reach us directly" is `whitespace-nowrap` so the link never breaks apart. It jumps to the `#direct` heading.
