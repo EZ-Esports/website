@@ -290,6 +290,18 @@ Running `vercel link --yes` in a checkout with no `.vercel/` folder did not find
 
 ---
 
+## 30. `www.ezesports.org` certificate expired (21 Dec 2026)
+
+**Failure.** Visitors to `www.ezesports.org` got a certificate-expired screen with no way past it (HSTS). `ezesports.org` was unaffected. The certificate lapsed at 06:58 UTC on 21 Dec.
+
+**Actual cause.** The Vercel project `ezesports` listed `ezesports.org` but not `www.ezesports.org`. DNS still pointed `www` at Vercel, and it answered with a redirect to the apex, so it looked configured while the certificate was valid. The account had no `www` certificate to renew. Inferred, not verified: `www` had been set up elsewhere before the domain was added to this account (20 Oct).
+
+**Fix.** Added `www.ezesports.org` to the project as a 308 redirect to `ezesports.org`. Vercel issued a certificate within minutes, valid to 21 Mar 2027 with auto-renew. No DNS change and no code change.
+
+**Do not repeat.** Every hostname whose DNS points at Vercel must be listed under the project's Settings → Domains; a working redirect does not show that it is. To check: `vercel certs ls` should show an unexpired certificate for both hostnames.
+
+---
+
 ## 16. Smaller scars
 
 - **`930299c`:** 389 matches imported `scheduled`/null — do not invent W–L from incomplete archives.

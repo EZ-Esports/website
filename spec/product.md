@@ -2,7 +2,7 @@
 
 EZ Esports is the public site and staff CMS for a NYC high-school esports league. Mission, audience, and “what we are not” live in [`soul.md`](../soul.md) (`c0180bc`) — do not paraphrase that file into design copy. This file is the surface map and how it grew.
 
-`SITE_CONFIG.name` is “NYC High School Esports League”; `company` is “EZ Esports” (`app/lib/constants.ts`). Hosted on Vercel. `CANONICAL_APP_URL` (`app/lib/constants.ts`) is `https://ezesports.org`, which `metadataBase`, the sitemap and robots follow (earlier it was `ez-esports.vercel.app`, `1f82559`). Whether DNS and Vercel serve that domain and redirect the old host is not verifiable from code; see [open-threads.md](open-threads.md). There is no staging app and no staging database.
+`SITE_CONFIG.name` is “NYC High School Esports League”; `company` is “EZ Esports” (`app/lib/constants.ts`). Hosted on Vercel. `CANONICAL_APP_URL` (`app/lib/constants.ts`) is `https://ezesports.org`, which `metadataBase`, the sitemap and robots follow (earlier it was `ez-esports.vercel.app`, `1f82559`). Vercel serves it and redirects `www` to it; the old host returns 404 (checked 21 Dec 2026). See [open-threads.md](open-threads.md). There is no staging app and no staging database.
 
 ---
 
