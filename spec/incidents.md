@@ -278,6 +278,18 @@ Running `vercel link --yes` in a checkout with no `.vercel/` folder did not find
   the real page. Use `rethrowUnlessBuild` on cached pages.
 - A build that reuses `.next/cache` can pass where CI's clean build fails.
 
+## 29. Handbook retry test failed under load (spec-073 tests, Dec 2026)
+
+**Symptom.** `retries a failed range and succeeds without raising a fatal error` occasionally failed in the full run and blocked a pre-push.
+
+**Root cause.** The test slept a fixed 20 ms while the retries ran on a chain of real timers, each scheduled after the previous attempt. An event-loop stall longer than that let the sleep end first (reproduced with a 30 ms busy-wait: 2 attempts seen, 3 expected). The transport was not at fault.
+
+**Fix.** The tests wait for the transport to answer (`vi.waitFor`), not for a duration.
+
+**Do not repeat.** Do not sleep a fixed time to wait for async work in a test; wait on the outcome or use fake timers.
+
+---
+
 ## 16. Smaller scars
 
 - **`930299c`:** 389 matches imported `scheduled`/null — do not invent W–L from incomplete archives.

@@ -81,10 +81,20 @@ function makeTransport(server: ReturnType<typeof fakeServer>, length: number, ex
     { length, firstChunk: new Uint8Array(RANGE_PROBE_BYTES) },
     { onFatal, fetchImpl: server.fetchImpl, retryDelaysMs: extra.retryDelaysMs ?? [0, 0] },
   );
-  return { transport: transport as unknown as FakeBase & { requestDataRange(b: number, e: number): void; abort(): void; close(): void }, onFatal };
+  const t = transport as unknown as FakeBase & { requestDataRange(b: number, e: number): void; abort(): void; close(): void };
+  /** Waits until the transport has answered `count` times (bytes delivered or fatal), however long retries take. */
+  const answered = async (count: number) => {
+    await vi.waitFor(() => expect(t.onDataRange.mock.calls.length + onFatal.mock.calls.length).toBeGreaterThanOrEqual(count), WAIT);
+    await flush();
+  };
+  return { transport: t, onFatal, answered };
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 20));
+/** Well inside the test timeout; a passing test returns as soon as its condition holds. */
+const WAIT = { timeout: 10_000, interval: 1 };
+
+/** Runs after every queued microtask. It does not wait for the retry timers: use `answered` for those. */
+const flush = () => new Promise((r) => setImmediate(r));
 
 describe('createRangeTransport', () => {
   it('hands pdf.js the length and the first chunk', () => {
@@ -96,9 +106,9 @@ describe('createRangeTransport', () => {
 
   it('maps requestDataRange(begin, exclusive end) to an inclusive Range header and delivers the bytes at begin', async () => {
     const server = fakeServer(500_000);
-    const { transport } = makeTransport(server, 500_000);
+    const { transport, answered } = makeTransport(server, 500_000);
     transport.requestDataRange(65_536, 131_072);
-    await settle();
+    await answered(1);
     expect(server.calls.at(-1)?.range).toBe('bytes=65536-131071');
     expect(transport.onDataRange).toHaveBeenCalledTimes(1);
     const [begin, bytes] = transport.onDataRange.mock.calls[0];
@@ -109,19 +119,19 @@ describe('createRangeTransport', () => {
 
   it('clamps a request that runs past the end of the file', async () => {
     const server = fakeServer(100_000);
-    const { transport } = makeTransport(server, 100_000);
+    const { transport, answered } = makeTransport(server, 100_000);
     transport.requestDataRange(65_536, 131_072);
-    await settle();
+    await answered(1);
     expect(server.calls.at(-1)?.range).toBe('bytes=65536-99999');
     expect(transport.onDataRange.mock.calls[0][1].length).toBe(34_464);
   });
 
   it('shares one network request between identical in-flight ranges but answers both', async () => {
     const server = fakeServer(500_000);
-    const { transport } = makeTransport(server, 500_000);
+    const { transport, answered } = makeTransport(server, 500_000);
     transport.requestDataRange(100_000, 165_536);
     transport.requestDataRange(100_000, 165_536);
-    await settle();
+    await answered(2);
     expect(server.calls.filter((c) => c.method === 'GET')).toHaveLength(1);
     expect(transport.onDataRange).toHaveBeenCalledTimes(2);
   });
@@ -134,9 +144,9 @@ describe('createRangeTransport', () => {
         return new Response(new Uint8Array(r[1] - r[0] + 1), { status: 206 });
       },
     });
-    const { transport, onFatal } = makeTransport(server, 500_000);
+    const { transport, onFatal, answered } = makeTransport(server, 500_000);
     transport.requestDataRange(0, 1000);
-    await settle();
+    await answered(1);
     expect(attempts).toBe(3);
     expect(transport.onDataRange).toHaveBeenCalledTimes(1);
     expect(onFatal).not.toHaveBeenCalled();
@@ -147,8 +157,8 @@ describe('createRangeTransport', () => {
     const { transport, onFatal } = makeTransport(server, 500_000);
     transport.requestDataRange(0, 1000);
     transport.requestDataRange(2000, 3000);
-    await settle();
-    expect(server.calls.filter((c) => c.method === 'GET')).toHaveLength(6); // 2 ranges x 3 attempts
+    await vi.waitFor(() => expect(server.calls.filter((c) => c.method === 'GET')).toHaveLength(6), WAIT); // 2 ranges x 3 attempts
+    await flush();
     expect(onFatal).toHaveBeenCalledTimes(1);
     expect(onFatal.mock.calls[0][0]).toBeInstanceOf(Error);
     expect(transport.onDataRange).not.toHaveBeenCalled();
@@ -156,9 +166,9 @@ describe('createRangeTransport', () => {
 
   it('treats a 200 or a short body as a failure', async () => {
     const server = fakeServer(500_000, { get: () => new Response(new Uint8Array(10), { status: 206 }) });
-    const { transport, onFatal } = makeTransport(server, 500_000);
+    const { transport, onFatal, answered } = makeTransport(server, 500_000);
     transport.requestDataRange(0, 1000);
-    await settle();
+    await answered(1);
     expect(onFatal).toHaveBeenCalledTimes(1);
   });
 
@@ -178,10 +188,10 @@ describe('createRangeTransport', () => {
       { onFatal, fetchImpl: slow as unknown as typeof fetch, retryDelaysMs: [0, 0] },
     ) as unknown as FakeBase & { requestDataRange(b: number, e: number): void; abort(): void };
     t.requestDataRange(0, 1000);
-    await settle();
+    await flush();
     expect(seenSignal?.aborted).toBe(false);
     t.abort();
-    await settle();
+    await flush();
     expect(seenSignal?.aborted).toBe(true);
     expect(t.onDataRange).not.toHaveBeenCalled();
     expect(onFatal).not.toHaveBeenCalled();
@@ -197,12 +207,12 @@ describe('createRangeTransport', () => {
         return new Response(body, { status: 200 });
       },
     });
-    const { transport, onFatal } = makeTransport(server, 500_000);
+    const { transport, onFatal, answered } = makeTransport(server, 500_000);
     transport.requestDataRange(0, 1000);
-    await settle();
+    await answered(1);
     expect(transport.onDataRange).toHaveBeenCalledTimes(1);
     transport.requestDataRange(2000, 3000);
-    await settle();
+    await answered(2);
     expect(gets).toBe(2); // the 200 was not retried
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(onFatal).toHaveBeenCalledTimes(1);
@@ -210,9 +220,9 @@ describe('createRangeTransport', () => {
 
   it.each([404, 416])('does not retry a %i answer', async (status) => {
     const server = fakeServer(500_000, { get: () => new Response(null, { status }) });
-    const { transport, onFatal } = makeTransport(server, 500_000);
+    const { transport, onFatal, answered } = makeTransport(server, 500_000);
     transport.requestDataRange(0, 1000);
-    await settle();
+    await answered(1);
     expect(server.calls.filter((c) => c.method === 'GET')).toHaveLength(1);
     expect(onFatal).toHaveBeenCalledTimes(1);
   });
@@ -220,9 +230,9 @@ describe('createRangeTransport', () => {
   it('retries a 429', async () => {
     let n = 0;
     const server = fakeServer(500_000, { get: (r) => (++n === 1 ? new Response(null, { status: 429 }) : new Response(new Uint8Array(r[1] - r[0] + 1), { status: 206 })) });
-    const { transport, onFatal } = makeTransport(server, 500_000);
+    const { transport, onFatal, answered } = makeTransport(server, 500_000);
     transport.requestDataRange(0, 1000);
-    await settle();
+    await answered(1);
     expect(n).toBe(2);
     expect(onFatal).not.toHaveBeenCalled();
   });
@@ -233,12 +243,12 @@ describe('createRangeTransport', () => {
     try {
       const debug = vi.spyOn(console, 'debug').mockImplementation(() => {});
       const server = fakeServer(500_000);
-      const { transport, onFatal } = makeTransport(server, 500_000);
+      const { transport, onFatal, answered } = makeTransport(server, 500_000);
       transport.onDataRange.mockImplementation(() => {
         throw new Error('no range reader found');
       });
       transport.requestDataRange(0, 1000);
-      await settle();
+      await answered(1);
       expect(transport.onDataRange).toHaveBeenCalledTimes(1);
       expect(onFatal).not.toHaveBeenCalled();
       expect(unhandled).not.toHaveBeenCalled();
@@ -254,7 +264,7 @@ describe('createRangeTransport', () => {
     const { transport } = makeTransport(server, 100_000);
     transport.requestDataRange(100_000, 165_536);
     transport.requestDataRange(5, 5);
-    await settle();
+    await flush();
     expect(server.calls.filter((c) => c.method === 'GET')).toHaveLength(0);
     expect(transport.onDataRange).toHaveBeenCalledTimes(2);
     expect(transport.onDataRange.mock.calls[0][1].length).toBe(0);
