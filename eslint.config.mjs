@@ -23,6 +23,31 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }]
     }
   },
+  // Public pages allow inline scripts so they can be cached (spec-078), so the
+  // CSP would not stop injected markup. Render values as JSX text, which React
+  // escapes.
+  {
+    files: ["app/**/*.{ts,tsx}"],
+    rules: { "react/no-danger": "error" }
+  },
+  // The same risk through the DOM. Emptying an element (`innerHTML = ''`) is
+  // allowed. Tests may build fixtures however they like.
+  {
+    files: ["app/**/*.{ts,tsx}"],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error",
+        ...[
+          "AssignmentExpression[left.property.name=/^(inner|outer)HTML$/]:not([right.value=''])",
+          "CallExpression[callee.property.name='insertAdjacentHTML']",
+          "CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]"
+        ].map((selector) => ({
+          selector,
+          message: "Do not write HTML strings into the page. Use JSX or textContent."
+        }))
+      ]
+    }
+  },
   // Native confirm() is silently dismissed by embedded browsers and webviews, so the
   // button looks dead, and it cannot be styled or made accessible. Use
   // ConfirmActionDialog (app/components/admin) with useConfirmAction instead.

@@ -88,7 +88,9 @@ request. A build that reuses `.next/cache` can hide this kind of failure.
 ## Trade-offs
 
 - Public pages now allow inline scripts and no longer block an injected one.
-  React escaping is the main defence there; the app has no `dangerouslySetInnerHTML`.
+  React escaping is the main defence there; the app has no `dangerouslySetInnerHTML`. Lint
+  rejects it, and HTML string writes through the DOM, under `app/`
+  (`eslint.config.mjs`).
 
 ## Still rendered per request
 
