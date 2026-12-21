@@ -18,6 +18,7 @@ import { toHubDivision, type CanonicalDivision } from '@/app/lib/db/match-page';
 import {
   cleanupOrphanMember, removalCacheTags, removalNotice, removePlayerFromRosterTx,
 } from '@/app/lib/db/roster-removal';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
 
 /**
  * Staff roster editing, scoped to one school (Schools & Rosters ->
@@ -110,6 +111,7 @@ export async function createTeam(schoolId: string, formData: FormData) {
     updateTag('teams');
     refreshSchoolRosters(schoolId);
     revalidatePath('/');
+    revalidateGameHubs();
     return { success: true };
   } catch (error: unknown) {
     console.error(error);
@@ -148,6 +150,7 @@ export async function createRoster(schoolId: string, formData: FormData) {
     updateTag('teams');
     refreshSchoolRosters(schoolId);
     revalidatePath('/');
+    revalidateGameHubs();
     return { success: true };
   } catch (error: unknown) {
     console.error(error);
@@ -184,6 +187,7 @@ export async function updateRoster(schoolId: string, rosterId: string, formData:
     updateTag('teams');
     refreshSchoolRosters(schoolId);
     revalidatePath('/');
+    revalidateGameHubs();
     return { success: true };
   } catch (error: unknown) {
     console.error(error);
@@ -246,6 +250,7 @@ export async function deleteRoster(schoolId: string, rosterId: string) {
     updateTag('members');
     refreshSchoolRosters(schoolId);
     revalidatePath('/');
+    revalidateGameHubs();
     await notifyMembershipChanged(affected.map((p) => p.memberId).filter(Boolean));
     return { success: true };
   } catch (error: unknown) {

@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import ApplyForm from './ApplyForm';
 
+// The CSP nonce is per request, so this page cannot be cached.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Apply to Play | EZ Esports',
   description:

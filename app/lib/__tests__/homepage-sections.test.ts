@@ -71,12 +71,12 @@ describe('Homepage Section Ordering and Architecture', () => {
     expect(studentOrgRegex.test(source)).toBe(true);
   });
 
-  it('exports page metadata and dynamic rendering config', () => {
-    expect(source).toContain("export const dynamic = 'force-dynamic';");
+  it('exports page metadata and caching config', () => {
+    expect(source).toContain('export const revalidate = 1800;');
     expect(source).toContain("title: 'EZ Esports: NYC High School Esports League'");
   });
 
-  it('includes robust try/catch fallback data fetching for gallery and content', () => {
+  it('includes build-time fallbacks for gallery and content', () => {
     expect(source).toContain('let primaryGallery = galleryImages1;');
     expect(source).toContain('await getCachedHomepageGallery()');
     expect(source).toContain('await getCachedHomepageContent()');

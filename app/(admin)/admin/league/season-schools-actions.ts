@@ -9,6 +9,7 @@ import { db } from '@/app/lib/db';
 import * as schema from '@/app/lib/db/schema';
 import { dbErrorChain } from '@/app/lib/text-utils';
 import { planSchoolRosters } from '@/app/lib/season-schools';
+import { revalidateGameHubs, revalidateTeamPages } from '@/app/lib/revalidate-public';
 
 const inputSchema = z.object({
   seasonId: z.string().uuid(),
@@ -44,16 +45,8 @@ function refreshSeasonSchools(seasonId: string) {
   revalidatePath('/admin/matches');
   revalidatePath('/portal');
   revalidatePath('/');
-  for (const path of [
-    '/[game]/varsity',
-    '/[game]/junior-varsity',
-    '/[game]/standings',
-    '/[game]/schedule',
-    '/[game]/teams',
-    '/[game]/teams/[school]',
-  ]) {
-    revalidatePath(path, 'page');
-  }
+  revalidateGameHubs();
+  revalidateTeamPages();
   revalidatePath('/archives');
 }
 

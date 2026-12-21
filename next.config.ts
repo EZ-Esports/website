@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+import { buildCsp } from "./app/lib/csp";
 import { GAME_SLUGS, getGameDivisionRoute } from "./app/lib/constants";
 
 const nextConfig: NextConfig = {
@@ -41,6 +42,8 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: [
+          // The proxy replaces this with a nonce policy on the pages it matches.
+          { key: 'Content-Security-Policy', value: buildCsp() },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

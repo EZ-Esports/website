@@ -16,6 +16,7 @@ import {
   updateSeasonInDb,
   deleteSeasonInDb,
 } from '@/app/lib/db/queries';
+import { revalidateGameHubs, revalidateTeamPages } from '@/app/lib/revalidate-public';
 
 function slugify(value: string): string {
   return value
@@ -45,6 +46,7 @@ function revalidateLeague() {
   // The per-school roster pages (/admin/schools/[schoolId]/rosters) show seasons and games.
   revalidatePath('/admin/schools', 'layout');
   revalidatePath('/');
+  revalidateGameHubs();
 }
 
 // --- GAME ACTIONS ---
@@ -267,16 +269,7 @@ async function setSeasonOutcomesFinalized(seasonId: string, finalized: boolean) 
     // refreshes `/`) backs the public season list that carries the published flag.
     updateTag('matches');
     updateTag('rosters');
-    for (const path of [
-      '/[game]/varsity',
-      '/[game]/junior-varsity',
-      '/[game]/standings',
-      '/[game]/schedule',
-      '/[game]/teams',
-      '/[game]/teams/[school]',
-    ]) {
-      revalidatePath(path, 'page');
-    }
+    revalidateTeamPages();
     revalidatePath('/archives');
     return { success: true };
   } catch (error) {

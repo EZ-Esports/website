@@ -78,7 +78,7 @@ export async function login(
   // School managers without a staff row are rejected: the staff and manager
   // portals are separate, and signing in here must never create a staff
   // directory entry for them.
-  revalidatePath('/', 'layout');
+  revalidatePath('/(admin)/admin', 'layout');
   const user = data?.user;
   if (user?.id && user.email) {
     let destination: string = '/admin';

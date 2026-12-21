@@ -9,9 +9,11 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { slugify, sanitizeDbError } from '@/app/lib/text-utils';
 
-function revalidateAll() {
+function revalidateAll(id?: string) {
   updateTag('news');
   revalidatePath('/news');
+  // The article page reads the database directly and may hold the post or a 404.
+  if (id) revalidatePath(`/news/${id}`);
   revalidatePath('/admin/news');
 }
 
@@ -98,8 +100,7 @@ export async function updateNewsPost(id: string, formData: FormData) {
     return { success: false, error: sanitizeDbError(error) };
   }
 
-  revalidateAll();
-  revalidatePath(`/news/${id}`);
+  revalidateAll(id);
   redirect('/admin/news');
 }
 
@@ -115,7 +116,7 @@ export async function publishNewsPost(id: string) {
     .update(schema.newsPosts)
     .set({ status: 'published', publishedAt: existing?.publishedAt ?? new Date() })
     .where(eq(schema.newsPosts.id, id));
-  revalidateAll();
+  revalidateAll(id);
 }
 
 export async function unpublishNewsPost(id: string) {
@@ -124,7 +125,7 @@ export async function unpublishNewsPost(id: string) {
     .update(schema.newsPosts)
     .set({ status: 'draft' })
     .where(eq(schema.newsPosts.id, id));
-  revalidateAll();
+  revalidateAll(id);
 }
 
 export async function archiveNewsPost(id: string) {
@@ -133,7 +134,7 @@ export async function archiveNewsPost(id: string) {
     .update(schema.newsPosts)
     .set({ status: 'archived' })
     .where(eq(schema.newsPosts.id, id));
-  revalidateAll();
+  revalidateAll(id);
 }
 
 export async function deleteNewsPost(id: string) {
@@ -142,5 +143,5 @@ export async function deleteNewsPost(id: string) {
     .update(schema.newsPosts)
     .set({ deletedAt: new Date(), deletedBy: user.id })
     .where(eq(schema.newsPosts.id, id));
-  revalidateAll();
+  revalidateAll(id);
 }

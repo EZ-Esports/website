@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { prefetchFor } from '@/app/lib/document-navigation';
 
 interface MarkdownProps {
   content: string;
@@ -135,6 +136,7 @@ function renderInline(text: string) {
           <Link
             key={index}
             href={sanitizedUrl}
+            prefetch={prefetchFor(sanitizedUrl)}
             className="text-accent hover:underline font-semibold"
             {...linkProps}
           >

@@ -48,6 +48,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 describe('sponsor logo fallback', () => {
@@ -262,7 +263,16 @@ describe('Sponsors page', () => {
     }
   });
 
-  it('keeps the published figures and drops school years when the database is down', async () => {
+  it.each(['getCachedSponsors', 'getSeasonsWithGames'] as const)(
+    'lets a failed %s read escape at runtime, so the last good page stays cached',
+    async (query) => {
+      queries[query].mockRejectedValue(new Error('db down'));
+      await expect(renderPage()).rejects.toThrow('db down');
+    },
+  );
+
+  it('keeps the published figures and drops school years when a build has no database', async () => {
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build');
     queries.getCachedSponsors.mockRejectedValue(new Error('db down'));
     queries.getSeasonsWithGames.mockRejectedValue(new Error('db down'));
 

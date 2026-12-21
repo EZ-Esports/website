@@ -22,6 +22,7 @@ import {
   type RescheduleStatus,
 } from '@/app/lib/reschedule-rules';
 import { assertManagerForSchoolGame } from './manager-auth';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
 
 export type RescheduleActionResult = { success: boolean; error?: string };
 
@@ -359,6 +360,7 @@ async function respondToRescheduleImpl(
   revalidatePath('/admin/matches');
   revalidatePath('/portal');
   revalidatePath('/');
+  revalidateGameHubs();
   return { success: true };
 }
 

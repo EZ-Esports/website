@@ -9,6 +9,10 @@ import ScrollReveal from '@/app/components/ui/ScrollReveal';
 import { cx } from '@/app/lib/cx';
 import { getCachedSchools, getCachedPlayers, getCachedGames } from '@/app/lib/db/queries';
 import { ROUTES, SOCIAL_LINKS, GAMES, GAME_SLUGS } from '@/app/lib/constants';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
+
+// Admin saves revalidate sooner; this bounds how stale anything else can get.
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: 'About EZ Esports | NYC High School Esports League',
@@ -58,6 +62,7 @@ export default async function AboutPage() {
     _playerCount = players.length;
     _gameCount = games.length;
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load About page stats', error);
   }
 

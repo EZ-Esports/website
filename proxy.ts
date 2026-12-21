@@ -7,15 +7,24 @@ export async function proxy(request: NextRequest) {
 
 export { buildCsp };
 
+/*
+ * Only pages that take sign-ins or personal details go through the proxy. They
+ * get a per-request CSP nonce and must render dynamically. Every other page is
+ * cacheable and takes the fixed CSP from next.config.ts, so adding a path here
+ * costs server CPU on each visit. Name only routes that exist: an unknown path
+ * gets the prerendered 404, whose scripts a nonce policy would block.
+ */
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - images/ logos/ icons/ (static assets)
-     */
-    '/((?!_next/static|_next/image|favicon.ico|images/|logos/|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/admin/:path*',
+    '/portal/:path*',
+    '/login',
+    '/accept-invite',
+    '/reset-password',
+    '/apply',
+    '/apply/staff',
+    '/careers/:slug',
+    '/careers/apply/general',
+    '/join/:schoolSlug/:gameSlug',
   ],
 };

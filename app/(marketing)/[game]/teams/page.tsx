@@ -7,6 +7,14 @@ import { SectionHeader } from '@/app/components/ui/SectionHeader';
 import { getGameTeamsPageData } from '@/app/lib/db/queries';
 import TeamsFilterClient from './TeamsFilterClient';
 
+// Admin saves revalidate sooner; this bounds how stale anything else can get.
+export const revalidate = 1800;
+
+// Nothing is prebuilt; each URL is cached on its first visit.
+export function generateStaticParams() {
+  return [];
+}
+
 interface TeamsPageProps {
   params: Promise<{ game: string }>;
 }

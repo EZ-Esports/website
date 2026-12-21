@@ -28,6 +28,7 @@ export default function GeneralApplicationCard() {
         <div className="shrink-0">
           <Link
             href="/careers/apply/general"
+            prefetch={false}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent text-black font-extrabold text-sm uppercase tracking-wider hover:bg-accent/90 transition-all duration-300 shadow-lg shadow-accent/10"
           >
             <span>Submit Open Application</span>

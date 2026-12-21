@@ -12,6 +12,7 @@ import { canonicalDivision } from '@/app/lib/db/match-page';
 import { allowedRosterDivisions } from '@/app/lib/school-roster-view';
 import { buildSeasonPlan, type SeasonPlan } from '@/app/lib/season-generation';
 import { isValidYmd, REGULAR_SEASON_MATCHES, validateParticipantCount } from '@/app/lib/season-schedule';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
 
 type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -63,6 +64,7 @@ function revalidateGenerated() {
   updateTag('teams');
   revalidatePath('/admin/matches');
   revalidatePath('/');
+  revalidateGameHubs();
 }
 
 interface Loaded {

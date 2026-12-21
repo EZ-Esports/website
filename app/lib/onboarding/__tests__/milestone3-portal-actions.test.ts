@@ -370,6 +370,11 @@ vi.mock('@/app/lib/db', () => ({
   db: mocks.mockDb,
 }));
 
+vi.mock('next/cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/cache')>()),
+  revalidatePath: vi.fn(),
+}));
+
 vi.mock('@/app/lib/cache', () => ({
   CACHE_TAGS: {
     ROSTERS: 'rosters',

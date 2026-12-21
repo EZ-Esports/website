@@ -270,6 +270,14 @@ Running `vercel link --yes` in a checkout with no `.vercel/` folder did not find
 
 ---
 
+## 28. Hazards of turning on page caching (spec-078, Dec 2026, caught in review before merge)
+
+- `revalidatePath('/[game]/...', 'page')` without the `(marketing)` route group
+  invalidated nothing; per-request rendering hid it.
+- A `catch` that renders a fallback or `notFound()` gets that output cached as
+  the real page. Use `rethrowUnlessBuild` on cached pages.
+- A build that reuses `.next/cache` can pass where CI's clean build fails.
+
 ## 16. Smaller scars
 
 - **`930299c`:** 389 matches imported `scheduled`/null — do not invent W–L from incomplete archives.

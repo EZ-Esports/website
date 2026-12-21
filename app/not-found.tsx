@@ -29,7 +29,7 @@ export default function NotFound() {
         <Link href="/valorant" className="hover:text-accent transition-colors">Valorant</Link>
         <Link href="/league-of-legends" className="hover:text-accent transition-colors">League of Legends</Link>
         <Link href="/team-fight-tactics" className="hover:text-accent transition-colors">Teamfight Tactics</Link>
-        <Link href="/apply" className="hover:text-accent transition-colors">Apply</Link>
+        <Link href="/apply" prefetch={false} className="hover:text-accent transition-colors">Apply</Link>
         <Link href="/about" className="hover:text-accent transition-colors">About</Link>
       </nav>
     </div>

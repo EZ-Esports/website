@@ -6,6 +6,9 @@ import Footer from '@/app/components/layout/Footer';
 import { MESSAGE_MAP } from '@/app/(marketing)/login/messages';
 import PortalLoginForm from './PortalLoginForm';
 
+// The CSP nonce is per request, so this page cannot be cached.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'School Manager Login | EZ Esports',
   description: 'Sign in to access your high school esports team portal and roster management.',

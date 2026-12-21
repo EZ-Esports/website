@@ -4,6 +4,9 @@ import Section from '@/app/components/ui/Section';
 import CareerApplyForm from '@/app/components/careers/CareerApplyForm';
 import { HiOutlineArrowLeft, HiOutlineSparkles } from 'react-icons/hi2';
 
+// The CSP nonce is per request, so this page cannot be cached.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'General Staff Application | EZ Esports Careers',
   description:

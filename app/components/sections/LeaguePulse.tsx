@@ -6,6 +6,7 @@ import Badge from '@/app/components/ui/Badge';
 import { getCachedRecentResults } from '@/app/lib/db/queries';
 import { canonicalGameSlug, GAMES } from '@/app/lib/constants';
 import type { GameSlug } from '@/app/types';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 
 /**
  * Homepage entry point into league data: the latest recorded results across
@@ -16,15 +17,16 @@ import type { GameSlug } from '@/app/types';
  * alongside several independent sections, none of which are wrapped in their
  * own boundary. An uncaught error here would bubble to the route's
  * `error.tsx` and blank the entire homepage over one section's DB hiccup.
- * So a failure is caught locally, same as the homepage's own content/gallery
- * fetches, but surfaced as a distinct notice rather than silently returning
- * `null` (which read identically to a genuinely empty database).
+ * At runtime a failure still escapes, so ISR keeps the last good homepage. A
+ * build has none to keep and shows a distinct notice, rather than returning
+ * `null`, which reads like a genuinely empty database.
  */
 export default async function LeaguePulse() {
   let results: Awaited<ReturnType<typeof getCachedRecentResults>>;
   try {
     results = await getCachedRecentResults();
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load recent results for League Pulse', error);
     return (
       <Section>

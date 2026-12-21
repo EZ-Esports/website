@@ -12,6 +12,10 @@ import { PHOTOS } from './photos';
 import SponsorPhotoImage from './SponsorPhotoImage';
 import { getImpactStats } from './impact-stats';
 import NativeHashLink from './NativeHashLink';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
+
+// Admin saves revalidate sooner; this bounds how stale anything else can get.
+export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: 'Sponsors & Partners | EZ Esports',
@@ -106,6 +110,7 @@ export default async function SponsorsPage() {
   try {
     sponsors = await getCachedSponsors();
   } catch (err) {
+    rethrowUnlessBuild(err);
     console.error('Failed to load sponsors', err);
   }
   const stats = await getImpactStats();

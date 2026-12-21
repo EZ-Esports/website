@@ -23,6 +23,7 @@ import { resolveSeries } from '@/app/lib/match-results/resolve-series';
 import { getMatchDataPort } from '@/app/lib/match-results/server';
 import { DEFAULT_RETRY_SECONDS } from '@/app/lib/match-results/henrik-adapter';
 import { assertManagerForSchoolGame } from './manager-auth';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
 
 /** The game whose results this feature can fetch. */
 const SUPPORTED_GAME_SLUG = 'valorant';
@@ -132,6 +133,7 @@ function revalidateResults() {
   updateTag('teams');
   revalidatePath('/portal');
   revalidatePath('/admin/matches');
+  revalidateGameHubs();
 }
 
 /** Why a match cannot take a fetched result, or null when it can. */

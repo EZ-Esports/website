@@ -1,6 +1,7 @@
 import { getCachedSchools } from '@/app/lib/db/queries';
 import Section from '@/app/components/ui/Section';
 import { SectionHeader } from '@/app/components/ui/SectionHeader';
+import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 
 type School = Awaited<ReturnType<typeof getCachedSchools>>[number];
 
@@ -38,6 +39,7 @@ export default async function SchoolWall() {
   try {
     schools = await getCachedSchools();
   } catch (error) {
+    rethrowUnlessBuild(error);
     console.error('Failed to load schools for homepage', error);
   }
 

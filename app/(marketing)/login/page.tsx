@@ -3,6 +3,9 @@ import Card from '@/app/components/ui/Card';
 import LoginForm from './LoginForm';
 import { MESSAGE_MAP } from './messages';
 
+// The CSP nonce is per request, so this page cannot be cached.
+export const dynamic = 'force-dynamic';
+
 interface LoginPageProps {
   searchParams: Promise<{ message?: string; error?: string }>;
 }
