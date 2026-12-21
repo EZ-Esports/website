@@ -2,9 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-
-/** Old query parameters that are now part of the path; a redirected link still carries them. */
-const LEGACY_PARAMS = ['season', 'tournament', 'game'];
+import { LEGACY_PARAMS } from '@/app/lib/season-routes';
 
 function ParamsReader({ onChange }: { onChange: (query: string) => void }) {
   const query = useSearchParams().toString();

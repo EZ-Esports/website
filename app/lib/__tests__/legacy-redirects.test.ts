@@ -50,6 +50,14 @@ describe('old season query links', () => {
     expect((await destination(from))?.pathname).toBe(to);
   });
 
+  // A browser remembers a permanent redirect, and a renamed season would stay wrong in it.
+  it('is temporary where the destination names a season from the query', async () => {
+    for (const rule of await nextConfig.redirects!()) {
+      const keys = rule.has?.map((h) => (h as { key?: string }).key);
+      if (keys?.some((k) => k === 'season' || k === 'tournament')) expect(rule.permanent).toBe(false);
+    }
+  });
+
   it('keeps the filters that still apply', async () => {
     const to = await destination('/valorant/standings?season=2025-26&division=JV');
     expect(to?.searchParams.get('division')).toBe('JV');

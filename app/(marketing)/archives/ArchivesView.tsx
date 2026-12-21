@@ -1,18 +1,22 @@
 import Section from '@/app/components/ui/Section';
 import { SectionHeader } from '@/app/components/ui/SectionHeader';
 import Card from '@/app/components/ui/Card';
-import { getArchiveSeasons } from '@/app/lib/db/queries';
+import { getArchiveSeasons, getGameTournaments } from '@/app/lib/db/queries';
 import { getGameSeasonList, type GameSeason } from '@/app/lib/db/season-pages';
 import ArchiveCommandDeck from '@/app/components/sections/ArchiveCommandDeck';
 import { GAMES, GAME_SLUGS } from '@/app/lib/constants';
 import type { GameSlug } from '@/app/types';
 import { rethrowUnlessBuild } from '@/app/lib/build-phase';
+import { seasonPath } from '@/app/lib/season-routes';
 import { seasonListTag, seasonTag, tagPage } from '@/app/lib/season-tags';
 
 /** One game's archive. It aggregates that game's seasons, so it carries each of their tags. */
 export async function renderArchives(game: GameSlug) {
   let lists: GameSeason[][] = GAME_SLUGS.map(() => []);
   let seasons: Awaited<ReturnType<typeof getArchiveSeasons<GameSeason>>> = [];
+
+  /** Where each season's bracket is, for a tournament game; a season without one has no entry. */
+  const brackets = new Map<string, string>();
 
   // At runtime a failed query escapes, so it is never cached as an empty archive.
   try {
@@ -22,6 +26,15 @@ export async function renderArchives(game: GameSlug) {
     const own = lists[GAME_SLUGS.indexOf(game)];
     await tagPage(...own.map((s) => seasonTag(s.id)));
     seasons = await getArchiveSeasons(own);
+    if (GAMES[game].competitionModel === 'tournament') {
+      const tournaments = await getGameTournaments(game);
+      const current = tournaments.find((t) => t.isSeasonActive) ?? tournaments[0];
+      for (const t of tournaments) {
+        if (t.seasonId && !brackets.has(t.seasonId)) {
+          brackets.set(t.seasonId, seasonPath(game, 'bracket', t.id === current.id ? null : t.slug));
+        }
+      }
+    }
   } catch (error) {
     rethrowUnlessBuild(error);
   }
@@ -56,7 +69,7 @@ export async function renderArchives(game: GameSlug) {
               slug: game,
               displayName: gameConfig.displayName,
               accent: gameConfig.accent,
-              seasons: seasons.map((s) => ({ ...s, gameSlug: game })),
+              seasons: seasons.map((s) => ({ ...s, gameSlug: game, bracketHref: brackets.get(s.id) })),
             }}
           />
         )}

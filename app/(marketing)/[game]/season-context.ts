@@ -7,7 +7,8 @@ import { seasonListTag, seasonTag, tagPage } from '@/app/lib/season-tags';
 /**
  * The season a page shows, tagged on the page. `seasonParam` is the `[season]` segment, absent on
  * the bare URL, which is the current season (the active one, else the newest). The current season
- * has no second address: its `seasons/` path redirects to the bare one.
+ * has no second address: its `seasons/` path redirects to the bare one, as does an unknown season
+ * of the standings or schedule (Teams answers 404).
  */
 export async function loadSeason(game: string, view: SeasonView, seasonParam?: string) {
   await tagPage(seasonListTag(game));
@@ -18,7 +19,11 @@ export async function loadSeason(game: string, view: SeasonView, seasonParam?: s
   if (seasonParam !== undefined) {
     const name = decodeSegment(seasonParam);
     season = seasons.find((s) => s.name === name);
-    if (!season) notFound();
+    if (!season) {
+      if (view === 'teams') notFound();
+      // Usually an old `?season=` link to a renamed season. Temporary: the name may exist later.
+      redirect(seasonPath(game, view));
+    }
     if (season.id === current?.id) redirect(seasonPath(game, view));
   }
   if (season) await tagPage(seasonTag(season.id));

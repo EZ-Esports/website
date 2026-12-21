@@ -42,7 +42,8 @@ export async function renderBracket(game: string, seasonParam?: string) {
   if (seasonParam !== undefined) {
     const key = decodeSegment(seasonParam);
     selected = tournaments.find((t) => t.slug === key) ?? tournaments.find((t) => t.seasonName === key);
-    if (!selected) notFound();
+    // A season without a tournament, or a name from an old link that no longer exists.
+    if (!selected) redirect(seasonPath(game, 'bracket'));
     if (selected.id === current?.id) redirect(seasonPath(game, 'bracket'));
     if (selected.slug !== key) redirect(seasonPath(game, 'bracket', selected.slug));
   }

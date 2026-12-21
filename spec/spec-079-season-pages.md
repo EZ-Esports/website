@@ -26,12 +26,18 @@ season or a view.
 | `/archives` (first game) | `/archives/{game}` |
 
 `seasonPath()` in `app/lib/season-routes.ts` builds them all. The current season's `seasons/`
-address redirects to the bare one. An unknown season is a 404. A school's bare page shows the
+address redirects to the bare one. An unknown season of the standings, schedule or bracket (or a
+season with no tournament) redirects temporarily to the current page; on Teams and school pages it
+is a 404. The archive links a bracket only for a season that has a tournament. A school's bare page shows the
 current season, or its latest one when it is not in the current season.
 
 Old `?season=`, `?tournament=` and `?game=` links, and the standings and schedule of tournament
 games, are router redirects (`app/lib/legacy-redirects.ts`, in `next.config.ts`), so none renders
-a page. The router passes the old query on; the pages ignore it and the browser drops it.
+a page. Rules keyed on `?season=` or `?tournament=` are temporary (307), so a browser does not
+remember where a renamed season led. The router passes the old query on and the pages ignore it.
+Only views with in-page filters (standings, schedule, teams) remove it from the address; on bracket
+and archive pages it stays. `SeasonSelect` never carries it to the next page, where the router would
+redirect on it (`carriedQuery`).
 
 ### Filters
 

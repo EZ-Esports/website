@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getSeasonIdsOfSchool: vi.fn(),
   getSeasonIdsOfMembers: vi.fn(),
   getGameSeasonList: vi.fn(),
+  getGameTournaments: vi.fn(),
   returned: [] as Array<{ seasonId: string }>,
 }));
 
@@ -26,6 +27,10 @@ vi.mock('@/app/lib/db/season-pages', () => ({
   getSeasonIdsOfMembers: mocks.getSeasonIdsOfMembers,
   getGameSeasonList: mocks.getGameSeasonList,
 }));
+vi.mock('@/app/lib/db/queries', () => ({
+  getGameTournaments: mocks.getGameTournaments,
+  getTournamentMatches: vi.fn(async () => []),
+}));
 vi.mock('@/app/lib/db', () => {
   const write = () => ({ where: () => ({ returning: async () => mocks.returned }) });
   return {
@@ -38,6 +43,7 @@ vi.mock('@/app/lib/db', () => {
 });
 
 import { deleteMatch, deleteMatches, updateMatchScore } from '@/app/(admin)/admin/matches/actions';
+import { renderBracket } from '@/app/(marketing)/[game]/bracket/BracketView';
 import { loadSeason } from '@/app/(marketing)/[game]/season-context';
 import {
   revalidateMembers,
@@ -153,9 +159,22 @@ describe('the season a page shows', () => {
     });
   });
 
-  it('404s an unknown season', async () => {
-    await expect(loadSeason('valorant', 'schedule', '1999-00')).rejects.toMatchObject({
+  it.each(['standings', 'schedule'] as const)('sends an unknown season\'s %s to the current page, temporarily', async (view) => {
+    await expect(loadSeason('valorant', view, '1999-00')).rejects.toMatchObject({
+      digest: expect.stringContaining(`;/valorant/${view};307;`),
+    });
+  });
+
+  it('404s an unknown season of Teams', async () => {
+    await expect(loadSeason('valorant', 'teams', '1999-00')).rejects.toMatchObject({
       digest: expect.stringContaining('404'),
+    });
+  });
+
+  it.each(['1999-00', '2026-27'])('sends the bracket of %s, which has no tournament, to the current one', async (name) => {
+    mocks.getGameTournaments.mockResolvedValue([{ id: 't1', slug: '2025-26', seasonName: '2025-26', isSeasonActive: false }]);
+    await expect(renderBracket('tetris', name)).rejects.toMatchObject({
+      digest: expect.stringContaining(';/tetris/bracket;307;'),
     });
   });
 });

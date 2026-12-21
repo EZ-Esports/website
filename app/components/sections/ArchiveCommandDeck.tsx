@@ -18,6 +18,8 @@ export interface ArchiveSeason {
   champion: string | null;
   /** Always the champion's school (never a player name). Null while a season is still in progress. */
   championSchool: string | null;
+  /** Tournament games only: the season's bracket page, absent when it has no tournament. */
+  bracketHref?: string;
 }
 
 export interface ArchiveGameGroup {
@@ -249,12 +251,14 @@ function GameDashboard({ game }: { game: ArchiveGameGroup }) {
               </span>
               <div role="cell" className="flex gap-1.5 justify-start sm:justify-end">
                 {isTournament ? (
-                  <Link
-                    href={seasonPath(game.slug, 'bracket', pathSeason)}
-                    className="px-3 py-1.5 rounded-md border border-line text-foreground-secondary text-[10.5px] font-black uppercase tracking-wide whitespace-nowrap transition-colors hover:border-[var(--game)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--game)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-                  >
-                    Bracket
-                  </Link>
+                  season.bracketHref && (
+                    <Link
+                      href={season.bracketHref}
+                      className="px-3 py-1.5 rounded-md border border-line text-foreground-secondary text-[10.5px] font-black uppercase tracking-wide whitespace-nowrap transition-colors hover:border-[var(--game)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--game)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                    >
+                      Bracket
+                    </Link>
+                  )
                 ) : (
                   <>
                     <Link

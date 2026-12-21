@@ -11,7 +11,9 @@ export function legacyRedirects() {
   const redirect = (source: string, destination: string, has?: { key: string; value: string }) => ({
     source,
     destination,
-    permanent: true,
+    // Whether a season or tournament still exists is the database's business, so a browser must
+    // not remember where an old `?season=` link led. Which game has which page does not change.
+    permanent: !has || has.key === 'game',
     ...(has ? { has: [{ type: 'query' as const, ...has }] } : {}),
   });
   const param = (key: string) => ({ key, value: `(?<key>[^/]+)` });

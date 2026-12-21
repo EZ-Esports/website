@@ -31,3 +31,17 @@ export function isSeasonViewPath(pathname: string, game: string, view: SeasonVie
 }
 
 export const archivePath = (game: string): string => `/archives/${game}`;
+
+/** Old query parameters that are now part of the path. A redirected link still carries them. */
+export const LEGACY_PARAMS = ['season', 'tournament', 'game'];
+
+/**
+ * The part of the current query to take along to another season's page. The old parameters stay
+ * behind: the router would redirect on them, straight back to the season just left.
+ */
+export function carriedQuery(search: string): string {
+  const params = new URLSearchParams(search);
+  LEGACY_PARAMS.forEach((key) => params.delete(key));
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
