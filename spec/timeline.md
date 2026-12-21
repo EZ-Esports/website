@@ -218,4 +218,4 @@ No commits 1–10 Aug.
 
 ## Public page caching (spec-078)
 
-- 21 Dec 2026: public pages became cacheable to cut Vercel CPU; the nonce CSP stays on sign-in and form pages, which are now always entered by a full page load. The refresh backstop on cached pages is 30 minutes. See [spec-078](spec-078-public-page-caching.md).
+- 21 Dec 2026 (PR #375): public pages became cacheable to cut Vercel CPU; the nonce CSP stays on sign-in and form pages, which are now always entered by a full page load. The refresh backstop on cached pages is 30 minutes. See [spec-078](spec-078-public-page-caching.md).
