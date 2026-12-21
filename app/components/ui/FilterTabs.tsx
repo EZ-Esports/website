@@ -6,7 +6,8 @@ import { cx } from '@/app/lib/cx';
 export interface FilterTab {
   label: string;
   value: string;
-  href: string;
+  /** Where the tab navigates. Omit when `onSelect` filters in the page. */
+  href?: string;
 }
 
 interface FilterTabsProps {
@@ -15,6 +16,8 @@ interface FilterTabsProps {
   className?: string;
   /** Accessible name for the tab row's nav landmark, e.g. "Division". */
   ariaLabel?: string;
+  /** Makes the tabs buttons that filter what is already on the page. */
+  onSelect?: (value: string) => void;
 }
 
 // `transition-colors`, not `transition-all`: the latter animates the focus
@@ -24,14 +27,26 @@ const tabBase =
 const tabActive = 'bg-accent text-on-accent hover:bg-accent/80';
 const tabInactive = 'bg-surface-raised border border-line text-foreground-secondary hover:text-foreground hover:border-foreground-muted/40';
 
-// These tabs navigate to new URLs, so plain links with aria-current are the
-// correct pattern here (not a RAC Tabs widget, which is for in-page panel
-// switching without a URL change).
-export default function FilterTabs({ tabs, active, className = '', ariaLabel = 'Filter' }: FilterTabsProps) {
+// Tabs that navigate to new URLs are plain links with aria-current; tabs that
+// filter in place (`onSelect`) are toggle buttons.
+export default function FilterTabs({ tabs, active, className = '', ariaLabel = 'Filter', onSelect }: FilterTabsProps) {
   return (
     <nav aria-label={ariaLabel} className={cx('flex gap-2', className)}>
       {tabs.map((tab) => {
         const isActive = tab.value === active;
+        if (onSelect || !tab.href) {
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => onSelect?.(tab.value)}
+              className={cx(tabBase, isActive ? tabActive : tabInactive)}
+              aria-pressed={isActive}
+            >
+              {tab.label}
+            </button>
+          );
+        }
         return (
           <Link
             key={tab.value}

@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 import { buildCsp } from "./app/lib/csp";
 import { GAME_SLUGS, getGameDivisionRoute } from "./app/lib/constants";
+import { legacyRedirects } from "./app/lib/legacy-redirects";
 
 const nextConfig: NextConfig = {
   /**
@@ -27,6 +28,7 @@ const nextConfig: NextConfig = {
       // The league-wide Teams & Rosters page was folded into Schools -> View rosters;
       // keep bookmarks (and the old deep-link query strings) landing somewhere real.
       { source: '/admin/roster', destination: '/admin/schools', permanent: true },
+      ...legacyRedirects(),
     ];
   },
   images: {

@@ -28,6 +28,7 @@ import {
 } from '../content-check';
 import { ManualRiotIdAdapter } from '../adapters/riot-manual';
 import { updateCacheTags, CACHE_TAGS } from '@/app/lib/cache';
+import { revalidateMembers } from '@/app/lib/revalidate-seasons';
 import {
   calculateAge,
   isPlausibleBirthDate,
@@ -521,6 +522,8 @@ export async function processOnboardingSubmission(
   await sweepOrphanStudentIds();
 
   // Step 4: Invalidate cache tags
+  // An existing member may have been renamed, which shows on the season rosters they are on.
+  await revalidateMembers([createdOrUpdatedMemberId]);
   if (isManager) {
     updateCacheTags(CACHE_TAGS.PLAYERS, CACHE_TAGS.MEMBERS, CACHE_TAGS.SCHOOLS);
     return {

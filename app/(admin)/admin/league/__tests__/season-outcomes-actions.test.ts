@@ -52,8 +52,8 @@ describe('League Setup season outcome publication actions', () => {
     }
     // Route group included: revalidatePath matches the file path, not the URL.
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/(marketing)/[game]/varsity', 'page');
-    expect(mocks.revalidatePath).toHaveBeenCalledWith('/(marketing)/[game]/teams/[school]', 'page');
-    expect(mocks.revalidatePath).toHaveBeenCalledWith('/archives');
+    // Only this season's pages (which include its game's archive), not every season's.
+    expect(mocks.updateTag).toHaveBeenCalledWith('season:s1');
   });
 
   it('hide clears outcomes_finalized_at', async () => {

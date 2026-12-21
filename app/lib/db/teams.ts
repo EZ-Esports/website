@@ -8,6 +8,7 @@ import { canonicalDivision } from './match-page';
 import { slugify } from '@/app/lib/text-utils';
 import { getTeamStandingsRecords } from './standings';
 import { dbGameSlug } from '../constants';
+import { getPublicSchools } from './season-pages';
 
 export const getCachedSchools = unstable_cache(
   async () => {
@@ -280,7 +281,8 @@ export async function getSchoolGameTeamsPageData(
 
   if (!gameRow[0]) return null;
 
-  const allSchools = await getCachedSchools();
+  // Uncached: the `schools` tag would tie every school page to any school's save.
+  const allSchools = await getPublicSchools();
   const matchedSchoolRow = allSchools.find(
     (s) => s.slug === schoolParam || slugify(s.name) === schoolParam || s.id === schoolParam
   );

@@ -24,6 +24,7 @@ import { getMatchDataPort } from '@/app/lib/match-results/server';
 import { DEFAULT_RETRY_SECONDS } from '@/app/lib/match-results/henrik-adapter';
 import { assertManagerForSchoolGame } from './manager-auth';
 import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateSeasons } from '@/app/lib/revalidate-seasons';
 
 /** The game whose results this feature can fetch. */
 const SUPPORTED_GAME_SLUG = 'valorant';
@@ -127,7 +128,8 @@ async function withActionErrors<T extends { success: boolean }>(
   }
 }
 
-function revalidateResults() {
+function revalidateResults(seasonId: string) {
+  revalidateSeasons(seasonId);
   updateTag('matches');
   updateTag('rosters');
   updateTag('teams');
@@ -219,7 +221,7 @@ async function submit(
     revalidatePath('/portal');
     return { success: false, error: 'This match can no longer take a result.' };
   }
-  revalidateResults();
+  revalidateResults(match.seasonId);
 
   const own = schoolId === match.homeSchoolId ? 'home' : 'away';
   const mine = own === 'home' ? outcome.series.homeWins : outcome.series.awayWins;

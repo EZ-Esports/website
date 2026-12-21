@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { CANONICAL_APP_URL, GAMES, GAME_SLUGS, getGameDivisionRoute, getGameSubRoute } from '@/app/lib/constants';
+import { archivePath } from '@/app/lib/season-routes';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || CANONICAL_APP_URL;
 
@@ -35,10 +36,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(GAMES[slug].hasJvSplit
       ? [{ url: `${BASE_URL}${getGameDivisionRoute(slug, 'JV')}`, lastModified: now, changeFrequency: 'daily' as const, priority: 0.7 }]
       : []),
-    { url: `${BASE_URL}${getGameSubRoute(slug, 'schedule')}`, lastModified: now, changeFrequency: 'daily' as const, priority: 0.8 },
-    { url: `${BASE_URL}${getGameSubRoute(slug, 'standings')}`, lastModified: now, changeFrequency: 'daily' as const, priority: 0.8 },
+    // Tournament games have one competition page: their schedule and standings redirect to it.
+    ...(GAMES[slug].competitionModel === 'tournament' ? (['bracket'] as const) : (['schedule', 'standings'] as const))
+      .map((view) => ({ url: `${BASE_URL}${getGameSubRoute(slug, view)}`, lastModified: now, changeFrequency: 'daily' as const, priority: 0.8 })),
     { url: `${BASE_URL}${getGameSubRoute(slug, 'teams')}`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.7 },
   ]);
 
-  return [...staticRoutes, ...gameRoutes];
+  const archiveRoutes: MetadataRoute.Sitemap = GAME_SLUGS.slice(1).map((slug) => ({
+    url: `${BASE_URL}${archivePath(slug)}`, lastModified: now, changeFrequency: 'monthly', priority: 0.5,
+  }));
+  return [...staticRoutes, ...gameRoutes, ...archiveRoutes];
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import nextConfig from '@/next.config';
 import { GAME_SLUGS } from '@/app/lib/constants';
 import { buildCsp } from '@/app/lib/csp';
+import { legacyRedirects } from '@/app/lib/legacy-redirects';
 
 describe('Next.js development configuration', () => {
   it('disables the broken Next 16.2 React debug channel reload path', () => {
@@ -21,7 +22,8 @@ describe('game hub division redirects', () => {
   it('sends every bare game URL to that game\'s Varsity hub, permanently', async () => {
     const redirects = await nextConfig.redirects!();
 
-    const gameRedirects = redirects.filter((r) => r.source !== '/admin/roster');
+    const legacy = legacyRedirects().map((r) => r.source);
+    const gameRedirects = redirects.filter((r) => r.source !== '/admin/roster' && !legacy.includes(r.source));
     expect(gameRedirects.map((r) => r.source).sort()).toEqual(
       GAME_SLUGS.map((slug) => `/${slug}`).sort()
     );
@@ -35,7 +37,8 @@ describe('game hub division redirects', () => {
     // `/:game` as a source would swallow every top-level path — /about, /news,
     // /apply — and forward it to a game hub that does not exist.
     for (const redirect of await nextConfig.redirects!()) {
-      expect(redirect.source).not.toContain(':');
+      // Named segments are fine after a fixed game slug (the legacy season redirects).
+      expect(redirect.source).not.toMatch(/^\/:/);
       expect(redirect.source).not.toContain('*');
     }
   });

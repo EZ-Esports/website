@@ -1,0 +1,50 @@
+// Imported by next.config.ts, which resolves relative paths only.
+import { GAMES, GAME_SLUGS } from './constants';
+
+/**
+ * Addresses from before each season had its own path (`?season=`, `?tournament=`, `?game=`), and
+ * the standings and schedule of tournament games, which live on the bracket. Answered by the router,
+ * so none of them renders a page. Next passes the old query along; the pages ignore it and the
+ * browser drops it from the address.
+ */
+export function legacyRedirects() {
+  const redirect = (source: string, destination: string, has?: { key: string; value: string }) => ({
+    source,
+    destination,
+    permanent: true,
+    ...(has ? { has: [{ type: 'query' as const, ...has }] } : {}),
+  });
+  const param = (key: string) => ({ key, value: `(?<key>[^/]+)` });
+
+  const gameRules = GAME_SLUGS.flatMap((slug) => {
+    if (GAMES[slug].competitionModel !== 'tournament') {
+      return ['standings', 'schedule'].map((view) =>
+        redirect(`/${slug}/${view}`, `/${slug}/seasons/:key/${view}`, param('season'))
+      );
+    }
+    const bracket = `/${slug}/bracket`;
+    const seasonBracket = `/${slug}/seasons/:key/bracket`;
+    return [
+      redirect(bracket, seasonBracket, param('tournament')),
+      redirect(bracket, seasonBracket, param('season')),
+      ...['standings', 'schedule'].flatMap((view) => [
+        redirect(`/${slug}/${view}`, seasonBracket, param('season')),
+        redirect(`/${slug}/${view}`, bracket),
+        redirect(`/${slug}/seasons/:season/${view}`, `/${slug}/seasons/:season/bracket`),
+      ]),
+    ];
+  });
+
+  const aliases: [string, string][] = [
+    ['tetr-io', 'tetris'],
+    ['tetrio', 'tetris'],
+  ];
+  const archiveRules = [
+    ...[...GAME_SLUGS.map((slug): [string, string] => [slug, slug]), ...aliases].map(([from, to]) =>
+      redirect('/archives', `/archives/${to}`, { key: 'game', value: from })
+    ),
+    ...aliases.map(([from, to]) => redirect(`/archives/${from}`, `/archives/${to}`)),
+  ];
+
+  return [...gameRules, ...archiveRules];
+}

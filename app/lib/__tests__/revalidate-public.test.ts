@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const revalidatePath = vi.hoisted(() => vi.fn());
 vi.mock('next/cache', () => ({ revalidatePath }));
 
-import { revalidateGameHubs, revalidateTeamPages } from '@/app/lib/revalidate-public';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
 
 const read = (file: string) => fs.readFileSync(path.resolve(process.cwd(), file), 'utf-8');
 
@@ -14,8 +14,7 @@ describe('game page revalidation', () => {
 
   it('names page files that exist, route group included', () => {
     revalidateGameHubs();
-    revalidateTeamPages();
-    expect(revalidatePath).toHaveBeenCalledTimes(4);
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
     for (const [route, type] of revalidatePath.mock.calls) {
       expect(type).toBe('page');
       expect(fs.existsSync(path.resolve(process.cwd(), `app${route}/page.tsx`)), route).toBe(true);

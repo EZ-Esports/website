@@ -12,8 +12,10 @@ import {
   updateSeasonStandingsFormatInDb,
 } from '@/app/lib/db/queries';
 import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateSeasons } from '@/app/lib/revalidate-seasons';
 
-function revalidateStandings() {
+function revalidateStandings(seasonId: string | undefined) {
+  revalidateSeasons(seasonId);
   updateTag('rosters');
   updateTag('teams');
   updateTag('matches');
@@ -87,7 +89,7 @@ export async function createStanding(formData: FormData) {
       schoolId,
       ...standingValues(formData),
     });
-    revalidateStandings();
+    revalidateStandings(seasonId);
     return { success: true, standing };
   } catch (error: unknown) {
     console.error(error);
@@ -99,7 +101,7 @@ export async function updateStanding(id: string, formData: FormData) {
   await requireMatchesPermission();
   try {
     const standing = await updateSeasonStandingInDb(id, standingValues(formData));
-    revalidateStandings();
+    revalidateStandings(standing?.seasonId);
     return { success: true, standing };
   } catch (error: unknown) {
     console.error(error);
@@ -110,8 +112,7 @@ export async function updateStanding(id: string, formData: FormData) {
 export async function deleteStanding(id: string) {
   await requireMatchesPermission();
   try {
-    await deleteSeasonStandingInDb(id);
-    revalidateStandings();
+    revalidateStandings(await deleteSeasonStandingInDb(id));
     return { success: true };
   } catch (error: unknown) {
     console.error(error);
@@ -124,7 +125,7 @@ export async function deleteDivisionStandings(seasonId: string, division: string
   await requireMatchesPermission();
   try {
     await deleteDivisionStandingsInDb(seasonId, division);
-    revalidateStandings();
+    revalidateStandings(seasonId);
     return { success: true };
   } catch (error: unknown) {
     console.error(error);
@@ -139,6 +140,7 @@ export async function updateSeasonStandingsFormat(seasonId: string, format: 'div
       return { success: false, error: 'Invalid standings format. Must be divided or combined.' };
     }
     await updateSeasonStandingsFormatInDb(seasonId, format);
+    revalidateSeasons(seasonId);
     revalidatePath('/admin/standings');
     revalidatePath('/admin/league');
     revalidateGameHubs();
