@@ -335,7 +335,7 @@ export default async function SponsorsPage() {
           <SectionHeader
             id="tiers-heading"
             eyebrow="Sponsorship tiers"
-            title="Become a Sponsor"
+            title="Become a sponsor today"
             lead="Compare what each tier includes, then tell us what you have in mind."
           />
           <div className="overflow-hidden rounded-2xl border border-line shadow-2xl shadow-black/20">
@@ -425,7 +425,7 @@ export default async function SponsorsPage() {
               id="closing-heading"
               className="text-balance text-3xl font-black uppercase leading-tight tracking-tight text-foreground sm:text-5xl"
             >
-              Become a sponsor <span className="text-accent">today</span>
+              Keep the league free for <span className="text-accent">the next school</span>
             </h2>
             <p className="mx-auto mt-6 max-w-md leading-relaxed text-foreground sm:text-lg">
               Schools join at no cost. Partners make the next season happen.
