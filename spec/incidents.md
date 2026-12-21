@@ -278,7 +278,7 @@ Running `vercel link --yes` in a checkout with no `.vercel/` folder did not find
   the real page. Use `rethrowUnlessBuild` on cached pages.
 - A build that reuses `.next/cache` can pass where CI's clean build fails.
 
-## 29. Handbook retry test failed under load (spec-073 tests, Dec 2026)
+## 29. Handbook retry test failed under load (spec-073 tests, PR #377, Dec 2026)
 
 **Symptom.** `retries a failed range and succeeds without raising a fatal error` occasionally failed in the full run and blocked a pre-push.
 

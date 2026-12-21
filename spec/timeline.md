@@ -216,7 +216,7 @@ No commits 1–10 Aug.
   - `CutCTA`, `PickTopicLink` and spec-076 are back to their `main` versions.
   No migration.
 
-- **21 Dec - Flaky handbook transport test fixed.** The `createRangeTransport` tests wait for an answer instead of sleeping 20 ms; test-only change, see [incidents](incidents.md) #29.
+- **21 Dec - Flaky handbook transport test fixed.** The `createRangeTransport` tests wait for an answer instead of sleeping 20 ms; test-only change (PR #377), see [incidents](incidents.md) #29.
 
 ## Public page caching (spec-078)
 
