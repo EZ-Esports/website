@@ -134,7 +134,7 @@ export default async function SponsorsPage() {
                     aria-hidden="true"
                   />
                 </GlideCTA>
-                <GlideCTA target="impact" through="students" variant="outline" className="uppercase tracking-wider">
+                <GlideCTA target="impact" span={{ through: 'students', keep: '[data-glide-keep]' }} variant="outline" className="uppercase tracking-wider">
                   See your impact
                 </GlideCTA>
               </div>
@@ -176,12 +176,12 @@ export default async function SponsorsPage() {
         )}
       </div>
 
-      {/* 2. Impact: live league reach, one row of numbers. */}
+      {/* 2. Impact: the league's reach (About's published figures plus completed school years), one row of numbers. */}
       <section
         id="impact"
         tabIndex={-1}
         aria-labelledby="impact-heading"
-        className={`border-b border-line bg-surface-sunken ${GLIDE_TARGET}`}
+        className={`relative border-b border-line bg-surface-sunken ${GLIDE_TARGET}`}
       >
         <div className="container mx-auto max-w-6xl px-4 py-12 md:py-14">
           <Reveal>
@@ -194,7 +194,7 @@ export default async function SponsorsPage() {
                 Student-founded in 2021. Still student-run, in all five boroughs.
               </p>
             </div>
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+            <dl data-glide-keep className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
               {stats.map((stat) => (
                 <div key={stat.label} className="relative flex flex-col bg-surface-sunken p-5 sm:p-7">
                   <span className="absolute inset-x-0 top-0 h-[3px] bg-accent" aria-hidden="true" />

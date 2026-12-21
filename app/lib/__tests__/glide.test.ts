@@ -47,12 +47,27 @@ describe('glideTo', () => {
 
     impact.getBoundingClientRect = () => rect(1000, 1400);
     students.getBoundingClientRect = () => rect(1400, 1800);
-    glideTo(click(), 'impact', undefined, 'students');
+    glideTo(click(), 'impact', undefined, { through: 'students' });
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1000, behavior: 'smooth' });
 
     students.getBoundingClientRect = () => rect(1400, 2000);
-    glideTo(click(), 'impact', undefined, 'students');
+    glideTo(click(), 'impact', undefined, { through: 'students' });
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1100, behavior: 'smooth' });
+  });
+
+  it('never scrolls past the kept element on a short screen', () => {
+    document.body.innerHTML = '<section id="impact"><dl data-keep></dl></section><section id="students"></section>';
+    const impact = document.getElementById('impact')!;
+    const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+    setReducedMotion(true);
+    impact.getBoundingClientRect = () => rect(1000, 1700);
+    impact.querySelector('dl')!.getBoundingClientRect = () => rect(1200, 1650);
+    document.getElementById('students')!.getBoundingClientRect = () => rect(1700, 2700);
+    glideTo(click(), 'impact', undefined, { through: 'students', keep: '[data-keep]' });
+    // Without the cap it would land at 1900, past the whole impact section.
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1200, behavior: 'auto' });
   });
 
   it('leaves the plain anchor jump alone when the section is missing', () => {
