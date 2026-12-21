@@ -30,15 +30,15 @@ const eslintConfig = defineConfig([
     files: ["app/**/*.{ts,tsx}"],
     rules: { "react/no-danger": "error" }
   },
-  // The same risk through the DOM. Emptying an element (`innerHTML = ''`) is
-  // allowed. Tests may build fixtures however they like.
+  // The same risk through the DOM. No exception for `innerHTML = ''`:
+  // `textContent = ''` empties an element too. Tests may build fixtures freely.
   {
     files: ["app/**/*.{ts,tsx}"],
     ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-syntax": ["error",
         ...[
-          "AssignmentExpression[left.property.name=/^(inner|outer)HTML$/]:not([right.value=''])",
+          "AssignmentExpression[left.property.name=/^(inner|outer)HTML$/]",
           "CallExpression[callee.property.name='insertAdjacentHTML']",
           "CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]"
         ].map((selector) => ({

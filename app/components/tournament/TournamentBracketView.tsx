@@ -37,7 +37,7 @@ function BracketryCanvas({ stage, onSelectMatch }: BracketryCanvasProps) {
       const { createBracket } = await import('bracketry');
       if (isCancelled || !containerRef.current) return;
 
-      containerRef.current.innerHTML = '';
+      containerRef.current.textContent = '';
 
       const { data, matchLookup } = transformStageToBracketry(stage);
 
