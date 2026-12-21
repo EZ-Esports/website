@@ -118,7 +118,7 @@ describe('Sponsors page', () => {
     expect(html).toContain('Become a sponsor');
     expect(html).toContain('href="#tiers"');
     expect(html).toContain('See your impact');
-    expect(html).toContain('href="#impact"');
+    expect(html).toContain('href="#students"');
     expect(html).not.toContain('Ways to support');
     expect(html).not.toContain('sign-ups, week one');
   });

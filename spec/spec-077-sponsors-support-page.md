@@ -13,7 +13,7 @@ The page was the split landing (from spec-076's model), the marquee, and one tie
 
 ## Decisions
 
-- **Landing kept.** Same hero markup, wordmark and marquee. The only change is a button pair under the lead: "Become a sponsor" (pink CutCTA with a down arrow) glides to `#tiers`, and "See your impact" (outline) glides to `#impact`. Neither opens email; the email CTAs live at the tiers table ("Talk to us"), on each opportunity card and in the closing band. All mailtos carry a subject (`Sponsoring EZ Esports`, or `Sponsoring EZ Esports: <card title>`).
+- **Landing kept.** Same hero markup, wordmark and marquee. The only change is a button pair under the lead: "Become a sponsor" (pink CutCTA with a down arrow) glides to `#tiers`, and "See your impact" (outline) glides to `#students` (round 5: it used to land on `#impact`, which left the spotlight's buttons below the fold; landing on the spotlight shows that whole section). Neither opens email; the email CTAs live at the tiers table ("Talk to us"), on each opportunity card and in the closing band. All mailtos carry a subject (`Sponsoring EZ Esports`, or `Sponsoring EZ Esports: <card title>`).
 - **Section order** (one `h1`, each section an `h2` with `aria-labelledby`; every section lead sits under its title, never in a column beside it):
   1. Landing and marquee. "Join others in supporting EZ Esports" is `text-foreground` (white).
   2. `#impact`: the live stats band on `surface-sunken`, with a pink top rule on each stat.

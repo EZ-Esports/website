@@ -134,7 +134,7 @@ export default async function SponsorsPage() {
                     aria-hidden="true"
                   />
                 </GlideCTA>
-                <GlideCTA target="impact" variant="outline" className="uppercase tracking-wider">
+                <GlideCTA target="students" variant="outline" className="uppercase tracking-wider">
                   See your impact
                 </GlideCTA>
               </div>
@@ -213,7 +213,12 @@ export default async function SponsorsPage() {
       </section>
 
       {/* 3. Spotlight: the people the money reaches, told mostly in photos. */}
-      <section id="students" aria-labelledby="students-heading" className="border-b border-line">
+      <section
+        id="students"
+        tabIndex={-1}
+        aria-labelledby="students-heading"
+        className={`border-b border-line ${GLIDE_TARGET}`}
+      >
         <div className="container mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
           <Reveal>
             <div className="relative">
