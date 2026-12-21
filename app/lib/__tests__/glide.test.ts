@@ -36,6 +36,25 @@ describe('glideTo', () => {
     expect(section.querySelector('input')).toHaveFocus();
   });
 
+  it('with throughId, lands on the first section when both fit, else shows the second one\'s bottom', () => {
+    document.body.innerHTML = '<section id="impact"></section><section id="students"></section>';
+    const impact = document.getElementById('impact')!;
+    const students = document.getElementById('students')!;
+    const rect = (top: number, bottom: number) => ({ top, bottom }) as DOMRect;
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+    Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
+    setReducedMotion(false);
+
+    impact.getBoundingClientRect = () => rect(1000, 1400);
+    students.getBoundingClientRect = () => rect(1400, 1800);
+    glideTo(click(), 'impact', undefined, 'students');
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1000, behavior: 'smooth' });
+
+    students.getBoundingClientRect = () => rect(1400, 2000);
+    glideTo(click(), 'impact', undefined, 'students');
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1100, behavior: 'smooth' });
+  });
+
   it('leaves the plain anchor jump alone when the section is missing', () => {
     const event = click();
     glideTo(event, 'nowhere');

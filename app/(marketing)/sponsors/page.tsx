@@ -134,7 +134,7 @@ export default async function SponsorsPage() {
                     aria-hidden="true"
                   />
                 </GlideCTA>
-                <GlideCTA target="students" variant="outline" className="uppercase tracking-wider">
+                <GlideCTA target="impact" through="students" variant="outline" className="uppercase tracking-wider">
                   See your impact
                 </GlideCTA>
               </div>
@@ -183,9 +183,9 @@ export default async function SponsorsPage() {
         aria-labelledby="impact-heading"
         className={`border-b border-line bg-surface-sunken ${GLIDE_TARGET}`}
       >
-        <div className="container mx-auto max-w-6xl px-4 py-14 md:py-20">
+        <div className="container mx-auto max-w-6xl px-4 py-12 md:py-14">
           <Reveal>
-            <div className="mb-10">
+            <div className="mb-8">
               <Eyebrow className="mb-3 block">The league today</Eyebrow>
               <h2 id="impact-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
                 Your support lands <span className="text-accent">here</span>
@@ -213,13 +213,8 @@ export default async function SponsorsPage() {
       </section>
 
       {/* 3. Spotlight: the people the money reaches, told mostly in photos. */}
-      <section
-        id="students"
-        tabIndex={-1}
-        aria-labelledby="students-heading"
-        className={`border-b border-line ${GLIDE_TARGET}`}
-      >
-        <div className="container mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+      <section id="students" aria-labelledby="students-heading" className="border-b border-line">
+        <div className="container mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:py-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
           <Reveal>
             <div className="relative">
               <div className="grid grid-cols-3 grid-rows-2 gap-3">
