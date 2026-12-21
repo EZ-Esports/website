@@ -5,7 +5,6 @@
  * Sources are repo-local originals in public/images/gallery/.
  */
 export const PHOTO_WIDTHS = [640, 1280] as const;
-export type PhotoWidth = (typeof PHOTO_WIDTHS)[number];
 
 export const PHOTO_FILES = [
   { slug: 'packed-arena', source: 'gallery-2.png', width: 1280, height: 880 },

@@ -2,7 +2,6 @@
 
 import type { MouseEvent } from 'react';
 import { FiArrowDown } from 'react-icons/fi';
-import { glideTo } from '@/app/lib/glide';
 
 /** CutCTA's clipped-corner hexagon. */
 const CLIP = '[clip-path:polygon(14px_0,100%_0,100%_calc(100%-14px),calc(100%-14px)_100%,0_100%,0_14px)]';
@@ -15,7 +14,14 @@ const CLIP = '[clip-path:polygon(14px_0,100%_0,100%_calc(100%-14px),calc(100%-14
  * picker's selected topic, so keyboard users carry on from there.
  */
 export default function PickTopicLink() {
-  const glide = (event: MouseEvent<HTMLAnchorElement>) => glideTo(event, 'topics', 'input:checked');
+  const glide = (event: MouseEvent<HTMLAnchorElement>) => {
+    const section = document.getElementById('topics');
+    if (!section) return;
+    event.preventDefault();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    section.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
+  };
 
   return (
     <div className="mt-8">

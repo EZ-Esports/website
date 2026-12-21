@@ -114,11 +114,15 @@ describe('Sponsors page', () => {
     for (const file of ['nike.svg', 'roc-nation.png', 'gen-g.svg', 'bytedance.svg']) {
       expect(html).toContain(`/images/sponsors/${file}`);
     }
-    // The hero's two buttons glide down the page instead of opening email.
+    // The hero's two buttons are plain in-page links; the browser's own
+    // smooth scrolling (scroll-smooth on <html>) does the glide.
     expect(html).toContain('Become a sponsor');
     expect(html).toContain('href="#tiers"');
     expect(html).toContain('See your impact');
-    expect(html).toContain('href="#impact"');
+    expect(html).toContain('href="#impact-stats"');
+    expect(html).toMatch(/<dl id="impact-stats" class="scroll-mt-\[89px\] /);
+    expect(html).toMatch(/<section id="tiers"[^>]*class="[^"]*scroll-mt-\[89px\]/);
+    expect(html).not.toMatch(/tabindex="-1"/i);
     expect(html).not.toContain('Ways to support');
     expect(html).not.toContain('sign-ups, week one');
   });
@@ -194,20 +198,23 @@ describe('Sponsors page', () => {
     expect(html).not.toMatch(/supabase\.co/);
     expect(html).not.toMatch(/\/_next\/image\?url=%2Fimages%2F(gallery|sponsors)/);
     expect(html).not.toMatch(/\/images\/gallery\//);
-    const slugs = new Set([...html.matchAll(/src="\/images\/sponsors\/photos\/([a-z-]+)-(?:640|1280)\.webp"/g)].map((m) => m[1]));
+    const slugs = new Set([...html.matchAll(/\/images\/sponsors\/photos\/([a-z-]+)-(?:640|1280)\.webp/g)].map((m) => m[1]));
     expect(slugs.size).toBe(Object.keys(PHOTOS).length);
     expect(slugs.size).toBeLessThanOrEqual(8);
     const tags = html.match(/<img[^>]*\/images\/sponsors\/photos\/[^>]*>/g) ?? [];
+    expect(tags).toHaveLength(8);
     for (const tag of tags) {
       expect(tag).toContain('loading="lazy"');
-      // A srcset may only offer the pre-sized local files, never an optimizer URL.
-      for (const [, list] of tag.matchAll(/srcset="([^"]*)"/gi)) {
-        expect(list).toMatch(/^\/images\/sponsors\/photos\/[a-z-]+-640\.webp \d+w, \/images\/sponsors\/photos\/[a-z-]+-1280\.webp \d+w$/);
+      // next/image builds the srcset; the loader points every entry at a pre-sized file.
+      const [, list] = tag.match(/srcset="([^"]*)"/i) ?? [];
+      expect(list, tag).toBeTruthy();
+      for (const entry of list.split(', ')) {
+        expect(entry).toMatch(/^\/images\/sponsors\/photos\/[a-z-]+-(640|1280)\.webp \d+w$/);
       }
+      // Small widths get the 640 file, so phones at DPR 1 download it.
+      expect(list).toMatch(/-640\.webp 640w/);
+      expect(tag).toMatch(/sizes="/);
     }
-    // The large spotlight photo and the two backgrounds let phones pick the 640 file.
-    expect(tags.filter((t) => /srcset=/i.test(t))).toHaveLength(3);
-    expect(html).toContain('arena-group-1280.webp 1129w');
 
   });
 
@@ -221,7 +228,7 @@ describe('Sponsors page', () => {
     }
   });
 
-  it('marks every photo and logo <Image> on the page unoptimized (only the hero wordmark is exempt)', () => {
+  it('gives every photo and logo <Image> on the page a loader or unoptimized (only the hero wordmark is exempt)', () => {
     const dir = resolve(process.cwd(), 'app/(marketing)/sponsors');
     const sources = readdirSync(dir).filter((f) => f.endsWith('.tsx'));
     let checked = 0;
@@ -230,8 +237,10 @@ describe('Sponsors page', () => {
       for (const tag of source.match(/<Image\b[\s\S]*?\/>/g) ?? []) {
         if (tag.includes('/images/logos/wordmark.png')) continue;
         checked += 1;
-        expect(tag, `${file}: ${tag.slice(0, 80)}`).toMatch(/\bunoptimized\b/);
+        expect(tag, `${file}: ${tag.slice(0, 80)}`).toMatch(/\bunoptimized\b|\bloader=\{/);
       }
+      // No hand-written <img> and no optimizer URLs in these sources.
+      expect(source, file).not.toMatch(/<img\b|\/_next\/image/);
     }
     expect(checked).toBeGreaterThanOrEqual(3);
   });

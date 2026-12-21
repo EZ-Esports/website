@@ -1,12 +1,13 @@
-import { PHOTO_FILES, type PhotoSlug, type PhotoWidth } from './photo-files';
+import { PHOTO_FILES, type PhotoSlug } from './photo-files';
 
 /**
  * Event photos for the Sponsors page.
  *
  * Zero transformations, zero Supabase: every photo is a pre-sized local WebP
  * in public/images/sponsors/photos/ (made once by
- * `scripts/build-sponsor-photos.ts` from the repo originals), rendered with
- * `unoptimized` so nothing goes through `/_next/image` (incident 19: the
+ * `scripts/build-sponsor-photos.ts` from the repo originals), rendered by
+ * `next/image` with a custom `loader` that points every srcset entry at one
+ * of those files, so nothing goes through `/_next/image` (incident 19: the
  * Vercel transformation quota ran out) and nothing comes from Supabase
  * Storage, the DB-backed gallery query or `gallery_images` URLs (spec-070,
  * spec-071). Eight photos at most (spec-077). Alt text describes what is
@@ -45,7 +46,5 @@ export const PHOTOS = {
   liuArena: bySlug['liu-arena'],
 } as const;
 
-/** Path of one pre-sized derivative. Pick the width by the slot's largest on-screen size. */
-export function photoSrc(photo: SponsorPhoto, width: PhotoWidth): string {
-  return `/images/sponsors/photos/${photo.slug}-${width}.webp`;
-}
+/** Where the pre-sized files live; each is `<slug>-640.webp` and `<slug>-1280.webp`. */
+export const PHOTO_DIR = '/images/sponsors/photos';

@@ -38,18 +38,12 @@ export default function SponsorLogo({ name, logoUrl, height = 2, className }: Sp
       <span className={cx('inline-flex items-center gap-2.5', className)} role="img" aria-label={`${name} logo`}>
         <span
           aria-hidden="true"
-          className="block shrink-0 bg-current"
+          className="block shrink-0 bg-current mask-contain mask-center mask-no-repeat"
+          // Only the per-logo values are inline; size, position and repeat are Tailwind's mask utilities.
           style={{
             height: `${h}rem`,
             width: `${h * logo.aspectRatio}rem`,
             maskImage: `url(${logo.src})`,
-            WebkitMaskImage: `url(${logo.src})`,
-            maskSize: 'contain',
-            WebkitMaskSize: 'contain',
-            maskRepeat: 'no-repeat',
-            WebkitMaskRepeat: 'no-repeat',
-            maskPosition: 'center',
-            WebkitMaskPosition: 'center',
           }}
         />
         {logo.withName && (

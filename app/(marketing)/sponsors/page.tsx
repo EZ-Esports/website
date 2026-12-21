@@ -8,10 +8,8 @@ import { getCachedSponsors } from '@/app/lib/db/queries';
 import { ROUTES } from '@/app/lib/constants';
 import SponsorMarquee from './SponsorMarquee';
 import CountUp from './CountUp';
-import GlideCTA from './GlideCTA';
 import { PHOTOS } from './photos';
 import SponsorPhotoImage from './SponsorPhotoImage';
-import Reveal from './Reveal';
 import { getImpactStats } from './impact-stats';
 
 export const metadata: Metadata = {
@@ -24,8 +22,12 @@ const EMAIL = 'info@ezesports.org';
 const mailto = (subject: string) => `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}`;
 const CONTACT_EMAIL = mailto('Sponsoring EZ Esports');
 
-/** Glide targets sit under the fixed header (89px) and take focus on arrival. */
-const GLIDE_TARGET = 'scroll-mt-[89px] focus:outline-none';
+/**
+ * In-page link targets land just under the fixed header (89px). The scroll
+ * itself is the browser's: `scroll-smooth` on <html> (app/layout.tsx), off
+ * under reduced motion in globals.css.
+ */
+const ANCHOR_TARGET = 'scroll-mt-[89px]';
 
 const TIER_FEATURES = [
   { label: 'Logo on website', platinum: true, gold: true, community: true },
@@ -127,16 +129,16 @@ export default async function SponsorsPage() {
                 city&apos;s next generation of competitive gaming.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <GlideCTA target="tiers" className="group uppercase tracking-wider">
+                <CutCTA href="#tiers" className="group uppercase tracking-wider">
                   Become a sponsor
                   <FiArrowDown
                     className="h-4 w-4 transition-transform duration-200 group-hover:translate-y-0.5 motion-reduce:transition-none"
                     aria-hidden="true"
                   />
-                </GlideCTA>
-                <GlideCTA target="impact" span={{ through: 'students', keep: '[data-glide-keep]' }} variant="outline" className="uppercase tracking-wider">
+                </CutCTA>
+                <CutCTA href="#impact-stats" variant="outline" className="uppercase tracking-wider">
                   See your impact
-                </GlideCTA>
+                </CutCTA>
               </div>
               {sponsors.length > 0 && (
                 <p className="mt-8 text-sm font-extrabold uppercase tracking-widest text-foreground sm:text-base">
@@ -177,61 +179,55 @@ export default async function SponsorsPage() {
       </div>
 
       {/* 2. Impact: the league's reach (About's published figures plus completed school years), one row of numbers. */}
-      <section
-        id="impact"
-        tabIndex={-1}
-        aria-labelledby="impact-heading"
-        className={`relative border-b border-line bg-surface-sunken ${GLIDE_TARGET}`}
-      >
+      <section id="impact" aria-labelledby="impact-heading" className="border-b border-line bg-surface-sunken">
         <div className="container mx-auto max-w-6xl px-4 py-12 md:py-14">
-          <Reveal>
-            <div className="mb-8">
-              <Eyebrow className="mb-3 block">The league today</Eyebrow>
-              <h2 id="impact-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-                Your support lands <span className="text-accent">here</span>
-              </h2>
-              <p className="mt-3 max-w-xl leading-relaxed text-foreground-secondary">
-                Student-founded in 2021. Still student-run, in all five boroughs.
-              </p>
-            </div>
-            <dl data-glide-keep className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
-              {stats.map((stat) => (
-                <div key={stat.label} className="relative flex flex-col bg-surface-sunken p-5 sm:p-7">
-                  <span className="absolute inset-x-0 top-0 h-[3px] bg-accent" aria-hidden="true" />
-                  <dt className="order-2 mt-2 text-xs font-bold uppercase tracking-wider text-foreground">
-                    {stat.label}
-                  </dt>
-                  <dd className="order-1 text-4xl font-black text-accent sm:text-5xl">
-                    <CountUp value={stat.value} suffix={stat.suffix} />
-                  </dd>
-                  <dd className="order-3 mt-1 text-sm leading-snug text-foreground-muted">{stat.detail}</dd>
-                </div>
-              ))}
-            </dl>
-          </Reveal>
+          {/* The stats grid stays outside the reveal: it is the "See your impact" anchor, and a transform on it would shift where the jump lands. */}
+          <div className="sponsors-reveal mb-8">
+            <Eyebrow className="mb-3 block">The league today</Eyebrow>
+            <h2 id="impact-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+              Your support lands <span className="text-accent">here</span>
+            </h2>
+            <p className="mt-3 max-w-xl leading-relaxed text-foreground-secondary">
+              Student-founded in 2021. Still student-run, in all five boroughs.
+            </p>
+          </div>
+          <dl id="impact-stats" className={`${ANCHOR_TARGET} grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none`}>
+            {stats.map((stat) => (
+              <div key={stat.label} className="relative flex flex-col bg-surface-sunken p-5 sm:p-7">
+                <span className="absolute inset-x-0 top-0 h-[3px] bg-accent" aria-hidden="true" />
+                <dt className="order-2 mt-2 text-xs font-bold uppercase tracking-wider text-foreground">
+                  {stat.label}
+                </dt>
+                <dd className="order-1 text-4xl font-black text-accent sm:text-5xl">
+                  <CountUp value={stat.value} suffix={stat.suffix} />
+                </dd>
+                <dd className="order-3 mt-1 text-sm leading-snug text-foreground-muted">{stat.detail}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
       {/* 3. Spotlight: the people the money reaches, told mostly in photos. */}
       <section id="students" aria-labelledby="students-heading" className="border-b border-line">
         <div className="container mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:py-16 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-          <Reveal>
+          <div className="sponsors-reveal">
             <div className="relative">
               <div className="grid grid-cols-3 grid-rows-2 gap-3">
                 <div className="relative col-span-2 row-span-2 overflow-hidden rounded-2xl border border-line">
                   <SponsorPhotoImage photo={PHOTOS.competing} sizes="(min-width: 1024px) 420px, 66vw" className="h-full w-full object-cover" />
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-line">
-                  <SponsorPhotoImage photo={PHOTOS.leagueWall} width={640} className="h-full w-full object-cover" />
+                  <SponsorPhotoImage photo={PHOTOS.leagueWall} sizes="(min-width: 1024px) 200px, 33vw" className="h-full w-full object-cover" />
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-line">
-                  <SponsorPhotoImage photo={PHOTOS.streetSelfie} width={640} className="h-full w-full object-cover" />
+                  <SponsorPhotoImage photo={PHOTOS.streetSelfie} sizes="(min-width: 1024px) 200px, 33vw" className="h-full w-full object-cover" />
                 </div>
               </div>
             </div>
-          </Reveal>
+          </div>
 
-          <Reveal>
+          <div className="sponsors-reveal">
             <div>
               <Eyebrow className="mb-3 block">Meet the students you&apos;re supporting</Eyebrow>
               <h2 id="students-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
@@ -260,30 +256,30 @@ export default async function SponsorsPage() {
                 </Link>
               </div>
             </div>
-          </Reveal>
+          </div>
         </div>
       </section>
 
       {/* 4. Who you reach: the published outcome figures over a full-bleed crowd photo. */}
-      <section id="reach" aria-labelledby="reach-heading" className="relative isolate overflow-hidden border-b border-line">
+      <section id="reach" aria-labelledby="reach-heading" className="relative isolate overflow-clip border-b border-line">
         <SponsorPhotoImage photo={PHOTOS.packedArena} sizes="100vw" fill decorative className="-z-10 object-cover object-center" />
         <div
           className="absolute inset-0 -z-10 bg-surface/85 lg:bg-transparent lg:bg-gradient-to-r lg:from-surface lg:via-surface/85 lg:to-surface/40"
           aria-hidden="true"
         />
         <div className="container mx-auto max-w-6xl px-4 py-20 md:py-28">
-          <Reveal>
+          <div className="sponsors-reveal">
             <Eyebrow className="mb-3 block">Who you reach</Eyebrow>
             <h2 id="reach-heading" className="max-w-xl text-3xl font-black tracking-tight text-foreground sm:text-5xl">
               Ambitious students, <span className="text-accent">before anyone else</span> meets them
             </h2>
-          </Reveal>
+          </div>
           <dl className="mt-12 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
-            {AUDIENCE_FACTS.map((fact, i) => (
-              <Reveal key={fact.value} delay={i * 0.08} className="flex flex-col border-l-2 border-accent pl-4">
+            {AUDIENCE_FACTS.map((fact) => (
+              <div key={fact.value} className="sponsors-reveal flex flex-col border-l-2 border-accent pl-4">
                 <dt className="order-2 mt-1 text-sm leading-snug text-foreground-secondary">{fact.label}</dt>
                 <dd className="order-1 text-4xl font-black text-foreground sm:text-6xl">{fact.value}</dd>
-              </Reveal>
+              </div>
             ))}
           </dl>
         </div>
@@ -292,7 +288,7 @@ export default async function SponsorsPage() {
       {/* 5. What you'll be funding: three static photo cards. */}
       <section id="fund" aria-labelledby="fund-heading" className="border-b border-line">
         <div className="container mx-auto max-w-6xl px-4 py-16 md:py-24">
-          <Reveal>
+          <div className="sponsors-reveal">
             <div className="mb-12">
               <Eyebrow className="mb-3 block">Where it goes</Eyebrow>
               <h2 id="fund-heading" className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
@@ -302,13 +298,13 @@ export default async function SponsorsPage() {
                 The league runs on zero budget. Put your name on the part you care about.
               </p>
             </div>
-          </Reveal>
+          </div>
           {/* Static cards: not links and no hover, they describe where support goes; the email CTAs are elsewhere. */}
           <ul className="grid gap-6 md:grid-cols-3">
             {OPPORTUNITIES.map(({ title, body, perk, photo }) => (
               <li key={title} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised">
                 <div className="relative aspect-[16/10] overflow-hidden">
-                  <SponsorPhotoImage photo={photo} width={640} className="h-full w-full object-cover" />
+                  <SponsorPhotoImage photo={photo} sizes="(min-width: 768px) 360px, 100vw" className="h-full w-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-surface-raised via-transparent" aria-hidden="true" />
                 </div>
                 <div className="flex flex-1 flex-col p-6">
@@ -327,9 +323,8 @@ export default async function SponsorsPage() {
       {/* 6. Sponsorship tiers: where the hero's "Become a sponsor" lands. */}
       <section
         id="tiers"
-        tabIndex={-1}
         aria-labelledby="tiers-heading"
-        className={`border-b border-line bg-surface-raised py-16 md:py-24 ${GLIDE_TARGET}`}
+        className={`border-b border-line bg-surface-raised py-16 md:py-24 ${ANCHOR_TARGET}`}
       >
         <div className="container mx-auto max-w-6xl px-4">
           <SectionHeader
@@ -408,7 +403,7 @@ export default async function SponsorsPage() {
       </section>
 
       {/* 7. Closing call to action over a full-bleed photo. */}
-      <section aria-labelledby="closing-heading" className="relative isolate overflow-hidden">
+      <section aria-labelledby="closing-heading" className="relative isolate overflow-clip">
         <SponsorPhotoImage photo={PHOTOS.arenaGroup} sizes="100vw" fill decorative className="-z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-surface/80" aria-hidden="true" />
         <div
@@ -420,7 +415,7 @@ export default async function SponsorsPage() {
           aria-hidden="true"
         />
         <div className="container mx-auto max-w-3xl px-4 py-16 text-center md:py-20">
-          <Reveal>
+          <div className="sponsors-reveal">
             <h2
               id="closing-heading"
               className="text-balance text-3xl font-black uppercase leading-tight tracking-tight text-foreground sm:text-5xl"
@@ -438,7 +433,7 @@ export default async function SponsorsPage() {
                 Other ways to reach us
               </CutCTA>
             </div>
-          </Reveal>
+          </div>
         </div>
       </section>
     </>
