@@ -433,7 +433,7 @@ select:not([multiple]):not([size]) {
   to { opacity: 1; transform: translateX(0); }
 }
 
-/* Contact page motion (spec-075). Transform and opacity only, so nothing
+/* Contact page motion (spec-075, spec-076). Transform and opacity only, so nothing
    shifts layout. Reduced motion switches every one of these off outright:
    the global rule above only shortens durations, and the staggered delays
    would otherwise keep content invisible for a moment. */
@@ -464,9 +464,24 @@ select:not([multiple]):not([size]) {
   animation-delay: var(--contact-delay, 0ms);
 }
 
+/* The landing band's "Pick a topic" arrow bobs a few times as a scroll cue,
+   then settles, so it never keeps moving on screen (spec-076). */
+@keyframes contact-nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+.contact-nudge {
+  animation: contact-nudge 1.4s ease-in-out 700ms 3;
+}
+.group:hover .contact-nudge,
+.group:focus-visible .contact-nudge {
+  animation: contact-nudge 0.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .contact-draw,
-  .contact-rise {
+  .contact-rise,
+  .contact-nudge {
     animation: none !important;
   }
 }

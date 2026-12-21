@@ -59,6 +59,8 @@ describe('UI Primitives and Architectural Refactors (Issue #158)', () => {
       expect(hasHeroRoute('/gallery')).toBe(true);
       expect(hasHeroRoute('/news/post-123')).toBe(true);
       expect(hasHeroRoute('/careers')).toBe(true);
+      // Contact opens with the same full-height landing as Sponsors (spec-076).
+      expect(hasHeroRoute('/contact')).toBe(true);
       // Careers subpages have no hero image, so they keep the solid header and top padding.
       expect(hasHeroRoute('/careers/lead-software-engineer')).toBe(false);
       expect(hasHeroRoute('/careers/apply/general')).toBe(false);
@@ -73,6 +75,7 @@ describe('UI Primitives and Architectural Refactors (Issue #158)', () => {
       expect(HERO_ROUTES).toContain('/news');
       expect(HERO_ROUTES).toContain('/careers');
       expect(HERO_ROUTES).toContain('/sponsors');
+      expect(HERO_ROUTES).toContain('/contact');
       expect(HERO_ROUTES).toContain('/privacy');
       expect(HERO_ROUTES).toContain('/rules');
     });

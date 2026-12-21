@@ -1,3 +1,5 @@
+import type { IconType } from 'react-icons';
+import { SiDiscord, SiInstagram, SiLinkedin } from 'react-icons/si';
 import { ROUTES, SOCIAL_LINKS } from '@/app/lib/constants';
 import type { SocialLink } from '@/app/types';
 
@@ -10,6 +12,8 @@ export interface ContactLink {
   label: string;
   href: string;
   external?: boolean;
+  /** Brand icon shown before the label. */
+  icon?: IconType;
 }
 
 export interface ContactTopic {
@@ -19,12 +23,13 @@ export interface ContactTopic {
   hint: string;
   title: string;
   description: string;
-  /** The page or channel that handles this topic. Without one, email is the primary action. */
+  /** The page that handles this topic; its pink button. Without one, a pre-filled email is the pink button. */
   primary?: ContactLink;
   links: ContactLink[];
-  subject: string;
+  /** Email subject, for a topic whose pink button is the email. */
+  subject?: string;
   /** Prompts pre-filled into the email body, one per line. */
-  prompts: string[];
+  prompts?: string[];
 }
 
 export const CONTACT_TOPICS: ContactTopic[] = [
@@ -41,58 +46,60 @@ export const CONTACT_TOPICS: ContactTopic[] = [
       { label: 'League Rules', href: ROUTES.rules },
       { label: 'Student Handbook', href: ROUTES.handbook },
     ],
-    subject: 'Joining the league',
-    prompts: ['My name', 'My school', 'I am a (student / teacher / advisor)', 'My question'],
   },
   {
     id: 'staff',
     label: 'Join the staff',
     hint: 'Volunteer with us',
     title: 'Help run the league',
-    description:
-      'Open roles are listed on the Careers page. If none of them fits, send an open application and tell us how you want to contribute.',
+    description: 'See which roles are open on the Careers page and apply to the one that fits you.',
     primary: { label: 'See open roles', href: ROUTES.careers },
-    links: [{ label: 'Open application', href: `${ROUTES.careers}/apply/general` }],
-    subject: 'Volunteering with EZ Esports',
-    prompts: ['My name', 'The role or area I am interested in', 'My question'],
+    links: [],
   },
   {
     id: 'sponsor',
-    label: 'Sponsorship',
+    label: 'Sponsorships',
     hint: 'Partners and supporters',
     title: 'Support high-school esports',
-    description: 'Compare the sponsorship tiers, then email us about the partnership you have in mind.',
-    links: [{ label: 'See sponsor tiers', href: ROUTES.sponsors }],
-    subject: 'Sponsorship inquiry',
-    prompts: ['My name', 'Organization', 'What we have in mind'],
+    description: 'Our Support EZE page lays out the sponsorship tiers and how to start a partnership with us.',
+    primary: { label: 'Learn how to support us', href: ROUTES.sponsors },
+    links: [],
   },
   {
     id: 'press',
     label: 'Press & media',
     hint: 'Stories and interviews',
     title: 'Cover the league',
-    description: 'Email us about interviews, stories and media requests.',
-    links: [
-      { label: 'About the league', href: ROUTES.about },
-      { label: 'Photo gallery', href: ROUTES.gallery },
-    ],
-    subject: 'Press inquiry',
-    prompts: ['My name', 'Outlet', 'Story or request', 'Deadline'],
+    description:
+      'Start with the league’s story and photos. For interviews or media requests, use the email address at the top of this page.',
+    primary: { label: 'About the league', href: ROUTES.about },
+    links: [{ label: 'Photo gallery', href: ROUTES.gallery }],
   },
   {
     id: 'general',
     label: 'Something else',
     hint: 'General questions',
     title: 'Ask us anything',
-    description: 'Send us an email, or find us in Discord.',
-    links: [{ label: 'Open our Discord', href: socialUrl('discord'), external: true }],
+    description: 'Send us an email, or find us on Discord, Instagram or LinkedIn.',
+    links: [
+      { label: 'Discord', href: socialUrl('discord'), external: true, icon: SiDiscord },
+      { label: 'Instagram', href: socialUrl('instagram'), external: true, icon: SiInstagram },
+      { label: 'LinkedIn', href: socialUrl('linkedin'), external: true, icon: SiLinkedin },
+    ],
     subject: 'Question for EZ Esports',
     prompts: ['My name', 'My question'],
   },
 ];
 
 /** `encodeURIComponent`, not `URLSearchParams`: mail clients show its `+` literally. */
-export function mailtoHref({ subject, prompts }: Pick<ContactTopic, 'subject' | 'prompts'>): string {
+export function mailtoHref({ subject = '', prompts = [] }: Pick<ContactTopic, 'subject' | 'prompts'>): string {
   const body = ['Hi EZ Esports,', '', ...prompts.map((prompt) => `${prompt}: `)].join('\r\n');
   return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+
+/** The topic id in a `#topic-<id>` hash, if it names a real topic. */
+export function topicFromHash(hash: string): string | undefined {
+  const id = hash.startsWith('#topic-') ? hash.slice('#topic-'.length) : '';
+  return CONTACT_TOPICS.some((topic) => topic.id === id) ? id : undefined;
 }
