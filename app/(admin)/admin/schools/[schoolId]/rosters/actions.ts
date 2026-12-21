@@ -19,6 +19,7 @@ import {
   cleanupOrphanMember, removalCacheTags, removalNotice, removePlayerFromRosterTx,
 } from '@/app/lib/db/roster-removal';
 import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateMembers, revalidateSchoolPages, revalidateSeasons } from '@/app/lib/revalidate-seasons';
 
 /**
  * Staff roster editing, scoped to one school (Schools & Rosters ->
@@ -109,6 +110,8 @@ export async function createTeam(schoolId: string, formData: FormData) {
     await db.insert(schema.seasonSchools).values({ schoolId, gameId, seasonId });
 
     updateTag('teams');
+    revalidateSeasons(seasonId);
+    revalidateSchoolPages(schoolId);
     refreshSchoolRosters(schoolId);
     revalidatePath('/');
     revalidateGameHubs();
@@ -146,6 +149,7 @@ export async function createRoster(schoolId: string, formData: FormData) {
       division: storedDivision(division),
     });
 
+    revalidateSeasons(team.seasonId);
     updateTag('rosters');
     updateTag('teams');
     refreshSchoolRosters(schoolId);
@@ -183,6 +187,7 @@ export async function updateRoster(schoolId: string, rosterId: string, formData:
       .set({ name, division: unchanged ? roster.division : storedDivision(division) })
       .where(eq(schema.rosters.id, rosterId));
 
+    revalidateSeasons(roster.seasonId);
     updateTag('rosters');
     updateTag('teams');
     refreshSchoolRosters(schoolId);
@@ -243,6 +248,7 @@ export async function deleteRoster(schoolId: string, rosterId: string) {
     });
     // A deleted member's ID photo is now unreferenced; remove it from private storage (never throws).
     await sweepOrphanStudentIds();
+    revalidateSeasons(target.seasonId);
     updateTag('rosters');
     updateTag('players');
     updateTag('teams');
@@ -350,11 +356,12 @@ export async function createPlayer(schoolId: string, formData: FormData) {
         // consumer reading isCaptain agrees with the displayed role.
         isCaptain: role === 'captain',
       });
-      return { kind: 'ok' as const, memberId: memberIdToUse };
+      return { kind: 'ok' as const, memberId: memberIdToUse, seasonId: roster.seasonId };
     });
     if (outcome === 'not-found') return playerFail(NOT_FOUND.error);
     if (outcome.kind === 'conflict') return playerFail(outcome.message);
 
+    revalidateSeasons(outcome.seasonId);
     if (!memberId) updateTag('members');
     updateTag('players');
     updateTag('rosters');
@@ -421,6 +428,8 @@ export async function updatePlayer(schoolId: string, playerId: string, formData:
     if (outcome === 'not-found') return playerFail(NOT_FOUND.error);
     if (outcome.kind === 'rejected') return playerFail(outcome.message);
 
+    // The member's name shows on every season they are rostered in.
+    await revalidateMembers([outcome.memberId]);
     updateTag('members');
     updateTag('players');
     updateTag('rosters');
@@ -441,11 +450,13 @@ export async function deleteRosterMember(schoolId: string, playerId: string) {
   try {
     const player = await playerInSchool(playerId, schoolId);
     if (!player) return NOT_FOUND;
+    const roster = await rosterInSchool(player.rosterId, schoolId);
     // One transaction: the roster spot and, when nothing else needs it, the student's own record.
     const removal = await db.transaction((tx) =>
       removePlayerFromRosterTx(tx, { playerId, rosterId: player.rosterId }));
     if (removal.removed && removal.studentRecord === 'deleted') await sweepOrphanStudentIds();
     for (const tag of removalCacheTags(removal)) updateTag(tag);
+    revalidateSeasons(roster?.seasonId);
     refreshSchoolRosters(schoolId);
     await notifyMembershipChanged([player.memberId]);
     return {
@@ -507,10 +518,11 @@ export async function moveRosterMember(schoolId: string, playerId: string, toRos
       if (updated.length === 0) {
         return { error: 'This player was just moved or removed by someone else. Refresh the page and try again.' };
       }
-      return { memberId: player.memberId, fromName: from.name, toName: to.name, wasCaptain };
+      return { memberId: player.memberId, seasonId: from.seasonId, fromName: from.name, toName: to.name, wasCaptain };
     });
     if ('error' in outcome) return { success: false as const, error: outcome.error };
 
+    revalidateSeasons(outcome.seasonId);
     updateTag('players');
     updateTag('rosters');
     refreshSchoolRosters(schoolId);

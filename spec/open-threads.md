@@ -305,4 +305,11 @@ Tracked on GitHub; listed here so a later agent knows they exist. Check `gh issu
 
 ## Public page caching (spec-078)
 
-- **Standings, schedule, bracket and archives are still rendered per request** because they read `searchParams`. Revisit if Vercel CPU stays high.
+- Resolved by [spec-079](spec-079-season-pages.md): standings, schedule, bracket and archives are cached.
+
+## One page per season (spec-079)
+
+- **Watch Vercel after deploy.** Cache headers and tag targeting were checked with `next start` on a local database, not on Vercel; no signed-in admin save was run end to end.
+- **Tournament data has no in-app editor**, so a scripted change to a past bracket shows after up to a day (or purge the cache).
+- **`fetchMatchesPage`** (`app/lib/match-actions.ts`) has no public caller any more; it and its tests can be removed.
+- **Local sample seed uses game slug `tetris`**, but tournament queries expect `tetr-io`, so `/tetris/bracket` is empty on a freshly seeded local database.

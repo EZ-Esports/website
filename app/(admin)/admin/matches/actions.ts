@@ -10,10 +10,12 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { parseEastern } from '@/app/lib/dates';
 import { sameRosterDivision } from '@/app/lib/admin-match-list';
 import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateSeasons } from '@/app/lib/revalidate-seasons';
 
 export type MatchActionResult = { success: boolean; error?: string };
 
-function revalidateMatches() {
+function revalidateMatches(...seasonIds: (string | undefined)[]) {
+  revalidateSeasons(...seasonIds);
   updateTag('matches');
   updateTag('rosters');
   updateTag('teams');
@@ -87,7 +89,7 @@ export async function createMatch(formData: FormData): Promise<MatchActionResult
     return { success: false, error: 'Could not schedule match. Please try again.' };
   }
 
-  revalidateMatches();
+  revalidateMatches(seasonId);
   return { success: true };
 }
 
@@ -113,29 +115,34 @@ export async function updateMatchScore(id: string, formData: FormData): Promise<
     return { success: false, error: 'Scores cannot be negative.' };
   }
 
+  let updated: { seasonId: string }[];
   try {
-    await db
+    updated = await db
       .update(schema.matches)
       .set({
         homeScore,
         awayScore,
         status,
       })
-      .where(eq(schema.matches.id, id));
+      .where(eq(schema.matches.id, id))
+      .returning({ seasonId: schema.matches.seasonId });
   } catch (error) {
     console.error('Failed to update match', error);
     return { success: false, error: 'Could not save match. Please try again.' };
   }
 
-  revalidateMatches();
+  revalidateMatches(updated[0]?.seasonId);
   return { success: true };
 }
 
 export async function deleteMatch(id: string) {
   await requirePermission(Permissions.MANAGE_MATCHES);
-  await db.delete(schema.matches).where(eq(schema.matches.id, id));
+  const removed = await db
+    .delete(schema.matches)
+    .where(eq(schema.matches.id, id))
+    .returning({ seasonId: schema.matches.seasonId });
 
-  revalidateMatches();
+  revalidateMatches(removed[0]?.seasonId);
 }
 
 /** Upper bound for one bulk delete; the explorer pages 25 at a time, so this is generous. */
@@ -170,11 +177,11 @@ export async function deleteMatches(ids: string[]): Promise<DeleteMatchesResult>
       const rows = await tx
         .delete(schema.matches)
         .where(inArray(schema.matches.id, unique))
-        .returning({ id: schema.matches.id });
-      return rows.length;
+        .returning({ seasonId: schema.matches.seasonId });
+      return rows;
     });
-    revalidateMatches();
-    return { success: true, deleted };
+    revalidateMatches(...deleted.map((m) => m.seasonId));
+    return { success: true, deleted: deleted.length };
   } catch (error) {
     console.error('Failed to delete matches', error);
     return { success: false, error: 'Could not delete the selected matches. Please try again.' };

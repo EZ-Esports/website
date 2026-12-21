@@ -2,11 +2,11 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
-import { Tabs, TabList, Tab, TabPanel } from 'react-aria-components';
 import { cx } from '@/app/lib/cx';
 import Card from '@/app/components/ui/Card';
 import type { GameAccent, GameSlug } from '@/app/types';
 import { GAMES } from '@/app/lib/constants';
+import { archivePath, seasonPath } from '@/app/lib/season-routes';
 
 export interface ArchiveSeason {
   id: string;
@@ -18,19 +18,25 @@ export interface ArchiveSeason {
   champion: string | null;
   /** Always the champion's school (never a player name). Null while a season is still in progress. */
   championSchool: string | null;
+  /** Tournament games only: the season's bracket page, absent when it has no tournament. */
+  bracketHref?: string;
 }
 
 export interface ArchiveGameGroup {
   slug: GameSlug;
   displayName: string;
   accent: GameAccent;
-  /** Newest season first, matching getArchiveIndex()'s sort order. */
+  /** Newest season first, matching the season list's order. */
   seasons: ArchiveSeason[];
 }
 
+export type ArchiveGameTab = Pick<ArchiveGameGroup, 'slug' | 'displayName' | 'accent'> & { seasonCount: number };
+
 interface ArchiveCommandDeckProps {
-  games: ArchiveGameGroup[];
-  defaultGame?: GameSlug;
+  /** Every game, for the switcher. */
+  games: ArchiveGameTab[];
+  /** The game this page shows. */
+  game: ArchiveGameGroup;
 }
 
 /** CSS custom properties threaded through as inline style so Tailwind arbitrary-value utilities (bg-[var(--game)], etc.) can consume them. */
@@ -216,8 +222,11 @@ function GameDashboard({ game }: { game: ArchiveGameGroup }) {
         </div>
 
         {seasons.map((season, index) => {
-          const scheduleHref = `/${season.gameSlug}/schedule?season=${encodeURIComponent(season.name)}`;
-          const standingsHref = `/${season.gameSlug}/standings?season=${encodeURIComponent(season.name)}`;
+          // The current season lives at the bare URL; `seasons` is in the game's order, newest first.
+          const current = seasons.find((s) => s.isActive) ?? seasons[0];
+          const pathSeason = season.id === current?.id ? null : season.name;
+          const scheduleHref = seasonPath(game.slug, 'schedule', pathSeason);
+          const standingsHref = seasonPath(game.slug, 'standings', pathSeason);
           return (
             <div
               key={season.id}
@@ -242,12 +251,14 @@ function GameDashboard({ game }: { game: ArchiveGameGroup }) {
               </span>
               <div role="cell" className="flex gap-1.5 justify-start sm:justify-end">
                 {isTournament ? (
-                  <Link
-                    href={`/${season.gameSlug}/bracket?season=${encodeURIComponent(season.name)}`}
-                    className="px-3 py-1.5 rounded-md border border-line text-foreground-secondary text-[10.5px] font-black uppercase tracking-wide whitespace-nowrap transition-colors hover:border-[var(--game)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--game)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-                  >
-                    Bracket
-                  </Link>
+                  season.bracketHref && (
+                    <Link
+                      href={season.bracketHref}
+                      className="px-3 py-1.5 rounded-md border border-line text-foreground-secondary text-[10.5px] font-black uppercase tracking-wide whitespace-nowrap transition-colors hover:border-[var(--game)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--game)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                    >
+                      Bracket
+                    </Link>
+                  )
                 ) : (
                   <>
                     <Link
@@ -273,16 +284,12 @@ function GameDashboard({ game }: { game: ArchiveGameGroup }) {
   );
 }
 
-export default function ArchiveCommandDeck({ games, defaultGame }: ArchiveCommandDeckProps) {
+export default function ArchiveCommandDeck({ games, game }: ArchiveCommandDeckProps) {
   if (games.length === 0) return null;
 
-  const validDefault = defaultGame && games.some((g) => g.slug === defaultGame)
-    ? defaultGame
-    : games[0]!.slug;
-
   return (
-    <Tabs defaultSelectedKey={validDefault}>
-      {/* Game switcher: GameSubHeader idiom (accent dot + label, divider, pill tabs) driven by real Tabs selection state. */}
+    <>
+      {/* Game switcher: GameSubHeader idiom (accent dot + label, divider, pill links), one page per game. */}
       <div className="flex items-center gap-3 sm:gap-4 px-4 py-2.5 bg-surface-raised border border-line rounded-xl mb-5 overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-2 shrink-0 select-none">
           <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
@@ -291,42 +298,40 @@ export default function ArchiveCommandDeck({ games, defaultGame }: ArchiveComman
           </span>
         </div>
         <div className="w-px h-5 bg-line shrink-0 hidden sm:block" aria-hidden="true" />
-        <TabList aria-label="Game" className="flex items-center gap-1.5">
-          {games.map((game) => (
-            <Tab
-              key={game.slug}
-              id={game.slug}
-              aria-label={game.displayName}
-              style={gameThemeStyle(game)}
+        <nav aria-label="Game" className="flex items-center gap-1.5">
+          {games.map((tab) => (
+            <Link
+              key={tab.slug}
+              href={archivePath(tab.slug)}
+              aria-label={tab.displayName}
+              aria-current={tab.slug === game.slug ? 'page' : undefined}
+              style={gameThemeStyle(tab)}
               className={cx(
-                'flex items-center gap-2 px-3.5 py-2 rounded-lg cursor-pointer select-none outline-none',
+                'flex items-center gap-2 px-3.5 py-2 rounded-lg select-none outline-none',
                 'text-xs font-black uppercase tracking-wide transition-colors duration-150 whitespace-nowrap',
-                'text-foreground-secondary data-[hovered]:text-foreground data-[hovered]:bg-surface/60',
-                'data-[selected]:bg-[var(--game)] data-[selected]:text-[var(--game-on)] data-[selected]:shadow-sm data-[selected]:data-[hovered]:bg-[var(--game)]',
-                'data-[focus-visible]:ring-2 data-[focus-visible]:ring-[var(--game)] data-[focus-visible]:ring-offset-2 data-[focus-visible]:ring-offset-surface-raised'
+                tab.slug === game.slug
+                  ? 'bg-[var(--game)] text-[var(--game-on)] shadow-sm'
+                  : 'text-foreground-secondary hover:text-foreground hover:bg-surface/60',
+                'focus-visible:ring-2 focus-visible:ring-[var(--game)] focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised'
               )}
             >
-              <span className="w-3.5 h-3.5 shrink-0 opacity-90">{GAME_ICONS[game.slug]}</span>
-              <span className="hidden sm:inline">{game.displayName}</span>
-              <span className="tabular-nums font-bold text-[11px] opacity-70">{game.seasons.length}</span>
-            </Tab>
+              <span className="w-3.5 h-3.5 shrink-0 opacity-90">{GAME_ICONS[tab.slug]}</span>
+              <span className="hidden sm:inline">{tab.displayName}</span>
+              <span className="tabular-nums font-bold text-[11px] opacity-70">{tab.seasonCount}</span>
+            </Link>
           ))}
-        </TabList>
+        </nav>
       </div>
 
-      {games.map((game) => (
-        <TabPanel key={game.slug} id={game.slug} className="outline-none">
-          {game.seasons.length === 0 ? (
-            <Card className="text-center py-12 my-6">
-              <p className="text-foreground-secondary text-sm font-medium">
-                No archived seasons recorded for {game.displayName} yet.
-              </p>
-            </Card>
-          ) : (
-            <GameDashboard game={game} />
-          )}
-        </TabPanel>
-      ))}
-    </Tabs>
+      {game.seasons.length === 0 ? (
+        <Card className="text-center py-12 my-6">
+          <p className="text-foreground-secondary text-sm font-medium">
+            No archived seasons recorded for {game.displayName} yet.
+          </p>
+        </Card>
+      ) : (
+        <GameDashboard key={game.slug} game={game} />
+      )}
+    </>
   );
 }

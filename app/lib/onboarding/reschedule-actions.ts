@@ -23,6 +23,7 @@ import {
 } from '@/app/lib/reschedule-rules';
 import { assertManagerForSchoolGame } from './manager-auth';
 import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateSeasons } from '@/app/lib/revalidate-seasons';
 
 export type RescheduleActionResult = { success: boolean; error?: string };
 
@@ -320,6 +321,7 @@ async function respondToRescheduleImpl(
   // The move and the close are one transaction. The match only moves from the exact state the
   // request was made against, and the request only closes from the status read above; either
   // guard failing throws, which rolls the other write back, so a race loses cleanly.
+  let movedSeasonId: string | undefined;
   try {
     await db.transaction(async (tx) => {
       const moved = await tx
@@ -332,7 +334,8 @@ async function respondToRescheduleImpl(
             eq(schema.matches.scheduledAt, request.originalScheduledAt)
           )
         )
-        .returning({ id: schema.matches.id });
+        .returning({ id: schema.matches.id, seasonId: schema.matches.seasonId });
+      movedSeasonId = moved[0]?.seasonId;
       if (moved.length === 0) {
         throw new ActionError('The match has changed since this request was made. Decline it.');
       }
@@ -361,6 +364,7 @@ async function respondToRescheduleImpl(
   revalidatePath('/portal');
   revalidatePath('/');
   revalidateGameHubs();
+  revalidateSeasons(movedSeasonId);
   return { success: true };
 }
 

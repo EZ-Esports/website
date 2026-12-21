@@ -13,6 +13,7 @@ import { allowedRosterDivisions } from '@/app/lib/school-roster-view';
 import { buildSeasonPlan, type SeasonPlan } from '@/app/lib/season-generation';
 import { isValidYmd, REGULAR_SEASON_MATCHES, validateParticipantCount } from '@/app/lib/season-schedule';
 import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateSchoolPages, revalidateSeasons } from '@/app/lib/revalidate-seasons';
 
 type Executor = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -58,7 +59,9 @@ const inputSchema = z.object({
 /** Thrown to abort the transaction with a message staff can act on. */
 class GenerateError extends Error {}
 
-function revalidateGenerated() {
+function revalidateGenerated(seasonId: string, newSchoolIds: string[]) {
+  revalidateSeasons(seasonId);
+  revalidateSchoolPages(...newSchoolIds);
   updateTag('matches');
   updateTag('rosters');
   updateTag('teams');
@@ -268,11 +271,14 @@ export async function commitGenerateSeason(input: unknown, fingerprint: unknown)
           status: 'scheduled' as const,
         }))
       );
-      return { teamsCreated: plan.teamsToCreate.length, matchesCreated: plan.matches.length };
+      return {
+        counts: { teamsCreated: plan.teamsToCreate.length, matchesCreated: plan.matches.length },
+        newSchoolIds: plan.teamsToCreate.map((s) => s.id),
+      };
     });
 
-    revalidateGenerated();
-    return { success: true, ...result };
+    revalidateGenerated(parsed.data.seasonId, result.newSchoolIds);
+    return { success: true, ...result.counts };
   } catch (error) {
     if (error instanceof GenerateError) return { success: false, error: error.message };
     // A concurrent edit can still trip a unique index (team per season, roster name per team).

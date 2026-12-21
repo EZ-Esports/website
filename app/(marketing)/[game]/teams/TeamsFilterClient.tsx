@@ -1,11 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import Card from '@/app/components/ui/Card';
 import Badge from '@/app/components/ui/Badge';
 import Button from '@/app/components/ui/Button';
 import { slugify } from '@/app/lib/text-utils';
+import { seasonPath } from '@/app/lib/season-routes';
+import { pickOption, useUrlFilters } from '@/app/components/ui/useUrlFilters';
 import { sortRostersByDivision } from './[school]/SchoolSnapshotsClient';
 
 export interface PlayerItem {
@@ -50,6 +52,8 @@ interface TeamsFilterClientProps {
   teamGroups?: TeamRosterGroup[];
   gameDisplayName: string;
   gameSlug?: string;
+  /** Path key of the shown season, null for the current one; school links stay in it. */
+  pathSeason?: string | null;
 }
 
 export default function TeamsFilterClient({
@@ -57,6 +61,7 @@ export default function TeamsFilterClient({
   teamGroups,
   gameDisplayName,
   gameSlug,
+  pathSeason = null,
 }: TeamsFilterClientProps) {
   // Normalize inputs to ensure backwards compatibility with PR 68's teamGroups
   const normalizedSchoolGroups: SchoolGroup[] = useMemo(() => {
@@ -77,36 +82,8 @@ export default function TeamsFilterClient({
     }));
   }, [schoolGroups, teamGroups]);
 
-  // Extract unique seasons across all schools
-  const availableSeasons = useMemo(() => {
-    const set = new Set<string>();
-    normalizedSchoolGroups.forEach((school) => {
-      school.seasons.forEach((season) => {
-        if (season.seasonName) set.add(season.seasonName);
-      });
-    });
-    return Array.from(set);
-  }, [normalizedSchoolGroups]);
-
-  // Find default season: Current/Active season if present, else most recent season
-  const defaultSeasonName = useMemo(() => {
-    let activeName = '';
-    normalizedSchoolGroups.forEach((school) => {
-      school.seasons.forEach((season) => {
-        if (season.isSeasonActive && !activeName) {
-          activeName = season.seasonName;
-        }
-      });
-    });
-    if (activeName) return activeName;
-    return availableSeasons.length > 0 ? availableSeasons[0] : 'all';
-  }, [normalizedSchoolGroups, availableSeasons]);
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSeason, setSelectedSeason] = useState<string>(defaultSeasonName);
-  const [selectedDivision, setSelectedDivision] = useState<string>('all');
-  const [selectedRole, setSelectedRole] = useState<string>('all');
-  const [captainsOnly, setCaptainsOnly] = useState(false);
+  // Search and filters live in the address (`?division=JV`); the season is the page itself.
+  const { filters, setFilters, urlSync } = useUrlFilters({ q: '', division: 'all', role: 'all', captains: '' });
 
   // Extract unique divisions from the data, sorted: Varsity on top, JV on bottom
   const availableDivisions = useMemo(() => {
@@ -137,6 +114,14 @@ export default function TeamsFilterClient({
     return Array.from(set).sort();
   }, [normalizedSchoolGroups]);
 
+  const searchQuery = filters.q;
+  const selectedDivision = pickOption(filters.division, availableDivisions, 'all');
+  const selectedRole = pickOption(filters.role, availableRoles, 'all');
+  const captainsOnly = filters.captains === '1';
+  const setSearchQuery = (q: string) => setFilters({ q }, 300);
+  const setSelectedDivision = (division: string) => setFilters({ division });
+  const setSelectedRole = (role: string) => setFilters({ role });
+
   // Perform in-memory filtering
   const filteredSchools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -149,10 +134,6 @@ export default function TeamsFilterClient({
         const schoolNameMatches = q ? school.schoolName.toLowerCase().includes(q) : false;
 
         const filteredSeasons = school.seasons
-          .filter((season) => {
-            if (selectedSeason === 'all') return true;
-            return season.seasonName.toLowerCase() === selectedSeason.toLowerCase();
-          })
           .map((season) => {
             const seasonNameMatches = q ? season.seasonName.toLowerCase().includes(q) : false;
 
@@ -206,13 +187,10 @@ export default function TeamsFilterClient({
         };
       })
       .filter((school) => school.seasons.length > 0);
-  }, [normalizedSchoolGroups, searchQuery, selectedSeason, selectedDivision, selectedRole, captainsOnly]);
+  }, [normalizedSchoolGroups, searchQuery, selectedDivision, selectedRole, captainsOnly]);
 
   // Count total matching stats
   const totalMatchingSchools = filteredSchools.length;
-  const totalMatchingSeasons = useMemo(() => {
-    return filteredSchools.reduce((acc, school) => acc + school.seasons.length, 0);
-  }, [filteredSchools]);
   const totalMatchingPlayers = useMemo(() => {
     return filteredSchools.reduce((acc, school) => {
       return (
@@ -225,24 +203,15 @@ export default function TeamsFilterClient({
   }, [filteredSchools]);
 
   const isFiltered =
-    searchQuery !== '' ||
-    selectedSeason !== defaultSeasonName ||
-    selectedDivision !== 'all' ||
-    selectedRole !== 'all' ||
-    captainsOnly;
+    searchQuery !== '' || selectedDivision !== 'all' || selectedRole !== 'all' || captainsOnly;
 
-  const handleReset = () => {
-    setSearchQuery('');
-    setSelectedSeason(defaultSeasonName);
-    setSelectedDivision('all');
-    setSelectedRole('all');
-    setCaptainsOnly(false);
-  };
+  const handleReset = () => setFilters({ q: '', division: 'all', role: 'all', captains: '' });
 
   const resolvedGameSlug = gameSlug || slugify(gameDisplayName);
 
   return (
     <div className="space-y-6 sm:space-y-8">
+      {urlSync}
       {/* Filtering Control Bar */}
       <Card padding="md" className="space-y-4 border border-line bg-surface-raised/80 p-4 sm:p-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -314,28 +283,9 @@ export default function TeamsFilterClient({
           </div>
         </div>
 
-        {/* Secondary Filter Row: Season, Role & Captains Toggles */}
+        {/* Secondary Filter Row: Role & Captains Toggles */}
         <div className="flex flex-col gap-3 pt-3 border-t border-line/60 sm:flex-row sm:items-center sm:justify-between">
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-            {/* Season Selector Dropdown (Defaults to Current Season) */}
-            {availableSeasons.length > 0 && (
-              <div className="relative col-span-1">
-                <select
-                  value={selectedSeason}
-                  onChange={(e) => setSelectedSeason(e.target.value)}
-                  className="w-full sm:w-auto rounded-xl border border-line bg-surface-sunken py-2.5 sm:py-2 pl-3 text-xs font-bold text-foreground-secondary hover:text-foreground focus:border-accent focus:outline-none cursor-pointer min-h-[44px] sm:min-h-[38px] touch-manipulation"
-                  aria-label="Filter by season"
-                >
-                  {availableSeasons.map((seasonName) => (
-                    <option key={seasonName} value={seasonName}>
-                      {seasonName} {seasonName === defaultSeasonName ? '(Current Season)' : ''}
-                    </option>
-                  ))}
-                  <option value="all">All Seasons</option>
-                </select>
-              </div>
-            )}
-
             {/* Role Select Dropdown */}
             {availableRoles.length > 0 && (
               <div className="relative col-span-1">
@@ -358,7 +308,7 @@ export default function TeamsFilterClient({
             {/* Captains Toggle */}
             <button
               type="button"
-              onClick={() => setCaptainsOnly(!captainsOnly)}
+              onClick={() => setFilters({ captains: captainsOnly ? '' : '1' })}
               className={`col-span-2 sm:col-span-1 px-3.5 py-2.5 sm:py-2 text-xs font-bold rounded-xl border transition-colors flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-[38px] touch-manipulation ${
                 captainsOnly
                   ? 'bg-accent/15 border-accent text-accent'
@@ -374,8 +324,7 @@ export default function TeamsFilterClient({
           <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-foreground-muted pt-1 sm:pt-0">
             <span className="truncate">
               Showing <strong className="text-foreground font-bold">{totalMatchingSchools}</strong> school
-              {totalMatchingSchools === 1 ? '' : 's'} ({totalMatchingSeasons} season snapshot
-              {totalMatchingSeasons === 1 ? '' : 's'}, <strong className="text-foreground font-bold">{totalMatchingPlayers}</strong> player{totalMatchingPlayers === 1 ? '' : 's'})
+              {totalMatchingSchools === 1 ? '' : 's'} (<strong className="text-foreground font-bold">{totalMatchingPlayers}</strong> player{totalMatchingPlayers === 1 ? '' : 's'})
             </span>
             {isFiltered && (
               <button
@@ -423,7 +372,7 @@ export default function TeamsFilterClient({
               const divisions = sortRostersByDivision(sortedDivisions).map((item) => item.name);
 
               const schoolSlug = school.schoolSlug || slugify(school.schoolName);
-              const schoolHref = `/${resolvedGameSlug}/teams/${schoolSlug}`;
+              const schoolHref = seasonPath(resolvedGameSlug, 'teams', pathSeason, schoolSlug);
 
               return (
                 <Card
@@ -442,9 +391,6 @@ export default function TeamsFilterClient({
                         <h2 className="text-base sm:text-lg font-black text-foreground tracking-tight group-hover:text-accent transition-colors leading-snug line-clamp-2">
                           {school.schoolName}
                         </h2>
-                        <p className="text-xs text-foreground-muted mt-0.5">
-                          {school.seasons.length} Season Snapshot{school.seasons.length === 1 ? '' : 's'}
-                        </p>
                       </div>
                     </div>
 
@@ -463,7 +409,7 @@ export default function TeamsFilterClient({
                     {/* Quick Stats Summary */}
                     <div className="text-xs text-foreground-secondary border-t border-line/50 pt-3 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span>Active Roster Snapshots</span>
+                        <span>Division Rosters</span>
                         <span className="font-bold text-foreground">
                           {school.seasons.reduce((acc, s) => acc + s.rosters.length, 0)}
                         </span>
@@ -483,7 +429,7 @@ export default function TeamsFilterClient({
                       size="sm"
                       className="w-full min-h-[44px] sm:min-h-[38px] flex items-center justify-center gap-2 group-hover:bg-accent group-hover:text-on-accent group-hover:border-accent transition-all duration-300 touch-manipulation"
                     >
-                      <span>View School Snapshots & Teams</span>
+                      <span>View School Teams & Rosters</span>
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
                       </svg>

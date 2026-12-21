@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   GAMES,
-  ROUTES,
   getGameFromPath,
   getGameSubRoute,
   getGameRoute,
   isGameOverviewPath,
 } from '@/app/lib/constants';
+import { archivePath, isSeasonViewPath } from '@/app/lib/season-routes';
 
 export default function GameSubHeader() {
   const pathname = usePathname();
@@ -19,8 +19,10 @@ export default function GameSubHeader() {
 
   const gameConfig = GAMES[gameSlug];
 
+  // A view stays highlighted on its other seasons' pages too.
+  const isViewActive = (view: 'schedule' | 'bracket' | 'standings' | 'teams') =>
+    isSeasonViewPath(pathname, gameSlug, view);
   const teamsRoute = getGameSubRoute(gameSlug, 'teams');
-  const isTeamsActive = pathname === teamsRoute || pathname.startsWith(`${teamsRoute}/`);
 
   const isTournament = gameConfig.competitionModel === 'tournament';
   const competitionRoute = isTournament
@@ -38,17 +40,12 @@ export default function GameSubHeader() {
       href: getGameRoute(gameSlug),
       isActive: isGameOverviewPath(pathname, gameSlug),
     },
-    { label: competitionLabel, href: competitionRoute },
-    ...(!isTournament ? [{ label: 'Standings', href: getGameSubRoute(gameSlug, 'standings') }] : []),
-    {
-      label: teamsLabel,
-      href: teamsRoute,
-      isActive: isTeamsActive,
-    },
-    {
-      label: 'Archives',
-      href: `${ROUTES.archives}?game=${gameSlug}`,
-    },
+    { label: competitionLabel, href: competitionRoute, isActive: isViewActive(isTournament ? 'bracket' : 'schedule') },
+    ...(!isTournament
+      ? [{ label: 'Standings', href: getGameSubRoute(gameSlug, 'standings'), isActive: isViewActive('standings') }]
+      : []),
+    { label: teamsLabel, href: teamsRoute, isActive: isViewActive('teams') },
+    { label: 'Archives', href: archivePath(gameSlug) },
   ];
 
   return (

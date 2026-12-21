@@ -1,11 +1,22 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import StandingsPage from '../page';
-import { getSeasonDivisions, getSeasonStandingsFor, getSeasonsWithGames } from '@/app/lib/db/queries';
+import { getSeasonDivisions, getSeasonStandingsFor } from '@/app/lib/db/queries';
+import { getGameSeasonList } from '@/app/lib/db/season-pages';
 import type { StandingRow } from '@/app/lib/db/match-page';
 
+vi.mock('@/app/lib/season-tags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/lib/season-tags')>()),
+  tagPage: vi.fn(),
+}));
+vi.mock('@/app/lib/db/season-pages', () => ({ getGameSeasonList: vi.fn() }));
+// The filters read the address after hydration; the server markup is the default view.
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock('@/app/lib/db/queries', () => ({
-  getSeasonsWithGames: vi.fn(),
   getSeasonDivisions: vi.fn(),
   getSeasonStandingsFor: vi.fn(),
 }));
@@ -16,11 +27,12 @@ describe('StandingsPage Team Click-Redirect', () => {
     name: 'Fall 2024',
     gameSlug: 'valorant',
     isActive: true,
+    outcomesPublic: true,
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getSeasonsWithGames).mockResolvedValue([mockSeason as any]);
+    vi.mocked(getGameSeasonList).mockResolvedValue([mockSeason as any]);
     vi.mocked(getSeasonDivisions).mockResolvedValue(['Varsity', 'JV']);
   });
 
@@ -66,7 +78,6 @@ describe('StandingsPage Team Click-Redirect', () => {
 
       const jsx = await StandingsPage({
         params: Promise.resolve({ game: 'valorant' }),
-        searchParams: Promise.resolve({ division: 'Varsity' }),
       });
       const html = renderToStaticMarkup(jsx);
 
@@ -110,7 +121,6 @@ describe('StandingsPage Team Click-Redirect', () => {
 
       const jsx = await StandingsPage({
         params: Promise.resolve({ game: 'valorant' }),
-        searchParams: Promise.resolve({ division: 'Varsity' }),
       });
       const html = renderToStaticMarkup(jsx);
 
@@ -128,8 +138,9 @@ describe('StandingsPage Team Click-Redirect', () => {
         name: 'Fall 2024',
         gameSlug: 'minecraft',
         isActive: true,
+        outcomesPublic: true,
       };
-      vi.mocked(getSeasonsWithGames).mockResolvedValue([mcSeason as any]);
+      vi.mocked(getGameSeasonList).mockResolvedValue([mcSeason as any]);
       vi.mocked(getSeasonDivisions).mockResolvedValue(['All']);
 
       const rows: StandingRow[] = [
@@ -172,7 +183,6 @@ describe('StandingsPage Team Click-Redirect', () => {
 
       const jsx = await StandingsPage({
         params: Promise.resolve({ game: 'minecraft' }),
-        searchParams: Promise.resolve({ division: 'All' }),
       });
       const html = renderToStaticMarkup(jsx);
 
@@ -188,8 +198,9 @@ describe('StandingsPage Team Click-Redirect', () => {
         name: 'Fall 2024',
         gameSlug: 'minecraft',
         isActive: true,
+        outcomesPublic: true,
       };
-      vi.mocked(getSeasonsWithGames).mockResolvedValue([mcSeason as any]);
+      vi.mocked(getGameSeasonList).mockResolvedValue([mcSeason as any]);
       vi.mocked(getSeasonDivisions).mockResolvedValue(['All']);
 
       const rows: StandingRow[] = [
@@ -218,7 +229,6 @@ describe('StandingsPage Team Click-Redirect', () => {
 
       const jsx = await StandingsPage({
         params: Promise.resolve({ game: 'minecraft' }),
-        searchParams: Promise.resolve({ division: 'All' }),
       });
       const html = renderToStaticMarkup(jsx);
 
@@ -269,7 +279,6 @@ describe('StandingsPage Team Click-Redirect', () => {
 
       const jsx = await StandingsPage({
         params: Promise.resolve({ game: 'valorant' }),
-        searchParams: Promise.resolve({ division: 'Combined' }),
       });
       const html = renderToStaticMarkup(jsx);
 

@@ -1,33 +1,31 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { carriedQuery } from '@/app/lib/season-routes';
 import { useTransition } from 'react';
 import { Select, SelectValue, Button, Popover, ListBox, ListBoxItem, Label } from 'react-aria-components';
 import { FiCheck, FiChevronDown } from 'react-icons/fi';
 
-interface SeasonOption {
+export interface SeasonOption {
   name: string;
   isActive: boolean;
+  /** The season's own page. */
+  href: string;
 }
 
 interface SeasonSelectProps {
-  /** Page the selector navigates within, e.g. "/valorant/schedule". */
-  basePath: string;
   seasons: SeasonOption[];
   selected: string;
-  /** Query params to preserve across season changes (division, sort, ...). */
-  extraParams?: Record<string, string>;
 }
 
-/** Season dropdown that navigates via the `season` query param. */
-export default function SeasonSelect({ basePath, seasons, selected, extraParams = {} }: SeasonSelectProps) {
+/** Season dropdown that navigates to each season's page, keeping the in-page filters. */
+export default function SeasonSelect({ seasons, selected }: SeasonSelectProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const navigate = (season: string) => {
-    const params = new URLSearchParams(extraParams);
-    params.set('season', season);
-    startTransition(() => router.push(`${basePath}?${params.toString()}`));
+  const navigate = (name: string) => {
+    const href = seasons.find((s) => s.name === name)?.href;
+    if (href) startTransition(() => router.push(`${href}${carriedQuery(window.location.search)}`));
   };
 
   return (

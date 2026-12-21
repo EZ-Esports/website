@@ -1,29 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FiCalendar, FiClock } from 'react-icons/fi';
-import { fetchMatchesPage } from '@/app/lib/match-actions';
-import type { MatchCursor, MatchPageItemDto } from '@/app/lib/db/match-page';
+import type { MatchPageItemDto } from '@/app/lib/db/match-page';
 import { formatNY } from '@/app/lib/dates';
 import Badge from '@/app/components/ui/Badge';
 import Button from '@/app/components/ui/Button';
 import Card from '@/app/components/ui/Card';
 
+const PAGE_SIZE = 20;
+
 interface ArchiveMatchListProps {
-  seasonId: string;
-  division: string;
-  sort: 'asc' | 'desc';
-  initialItems: MatchPageItemDto[];
-  initialCursor: MatchCursor | null;
-  /** Season outcomes are unpublished; rows arrive without scores and every match reads as "0 - 0". */
-  outcomesHidden?: boolean;
+  /** Every match to show, in display order. */
+  matches: MatchPageItemDto[];
 }
 
-function StatusBadge({ match, outcomesHidden }: { match: MatchPageItemDto; outcomesHidden: boolean }) {
-  // Hidden outcomes read "0 - 0" for every match, whatever its status.
-  if (outcomesHidden) {
-    return <Badge>0 - 0</Badge>;
-  }
+function StatusBadge({ match }: { match: MatchPageItemDto }) {
   if (match.status === 'forfeit') {
     return (
       <Badge variant="warning">
@@ -46,42 +38,27 @@ function StatusBadge({ match, outcomesHidden }: { match: MatchPageItemDto; outco
 }
 
 /**
- * Lazily-loaded match list for archived seasons: renders the server-provided
- * first page, then pulls further pages through the fetchMatchesPage action
- * when the sentinel scrolls into view (with a button fallback).
+ * Match list for past seasons. The page carries the whole season; only the rendering is paged, so
+ * scrolling and filtering never ask the server for anything.
  */
-export default function ArchiveMatchList({
-  seasonId,
-  division,
-  sort,
-  initialItems,
-  initialCursor,
-  outcomesHidden = false,
-}: ArchiveMatchListProps) {
-  const [items, setItems] = useState(initialItems);
-  const [cursor, setCursor] = useState(initialCursor);
-  const [isPending, startTransition] = useTransition();
+export default function ArchiveMatchList({ matches }: ArchiveMatchListProps) {
+  const [shown, setShown] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const items = matches.slice(0, shown);
+  const hasMore = shown < matches.length;
 
-  const loadMore = useCallback(() => {
-    if (!cursor || isPending) return;
-    startTransition(async () => {
-      const page = await fetchMatchesPage({ seasonId, division, sort, cursor, limit: 20 });
-      setItems((prev) => [...prev, ...page.items]);
-      setCursor(page.nextCursor);
-    });
-  }, [cursor, isPending, seasonId, division, sort]);
+  const loadMore = useCallback(() => setShown((n) => n + PAGE_SIZE), []);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel || !cursor) return;
+    if (!sentinel || !hasMore) return;
     const observer = new IntersectionObserver(
       (entries) => entries[0].isIntersecting && loadMore(),
       { rootMargin: '400px' }
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [cursor, loadMore]);
+  }, [shown, hasMore, loadMore]);
 
   if (items.length === 0) {
     return (
@@ -115,7 +92,7 @@ export default function ArchiveMatchList({
               </div>
             </div>
             <div className="text-right shrink-0">
-              <StatusBadge match={match} outcomesHidden={outcomesHidden} />
+              <StatusBadge match={match} />
             </div>
           </Card>
         ))}
@@ -123,9 +100,9 @@ export default function ArchiveMatchList({
 
       {/* Sentinel + manual fallback */}
       <div ref={sentinelRef} className="pt-6 text-center">
-        {cursor ? (
-          <Button variant="outline" onClick={loadMore} disabled={isPending}>
-            {isPending ? 'Loading…' : 'Load more matches'}
+        {hasMore ? (
+          <Button variant="outline" onClick={loadMore}>
+            Load more matches
           </Button>
         ) : (
           <p className="text-xs text-foreground-muted font-semibold uppercase tracking-wider">End of season</p>

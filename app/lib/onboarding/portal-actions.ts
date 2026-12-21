@@ -38,6 +38,7 @@ import { divisionLabel } from '@/app/lib/db/match-page';
 import { redactHiddenMatches } from '@/app/lib/season-outcomes';
 import { toSchoolMatchItem, type ManagedSeasonItem, type SchoolMatchItem } from '@/app/lib/school-matches';
 import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateSeasons } from '@/app/lib/revalidate-seasons';
 
 /**
  * Tells the roster-membership seam about members whose roster changed. Call it only AFTER the
@@ -862,7 +863,7 @@ export async function emergencySwapSub(
     throw new Error('Cannot swap a player with themselves');
   }
 
-  await assertManagerForRoster(rosterId);
+  const { roster } = await assertManagerForRoster(rosterId);
 
   const [outPlayer] = await db
     .select()
@@ -916,6 +917,7 @@ export async function emergencySwapSub(
   });
 
   updateCacheTags(CACHE_TAGS.ROSTERS, CACHE_TAGS.PLAYERS, CACHE_TAGS.TEAMS);
+  revalidateSeasons(roster.seasonId);
   await notifyMembershipChanged([outPlayer.memberId, inPlayer.memberId]);
 
   return {
@@ -1277,6 +1279,7 @@ export async function createSchoolRoster(
 
   updateCacheTags(CACHE_TAGS.ROSTERS, CACHE_TAGS.TEAMS);
   revalidateGameHubs();
+  revalidateSeasons(season.id);
 
   const rosterDetails: SchoolRosterDetails = {
     id: roster.id,
@@ -1308,7 +1311,7 @@ export async function deleteSchoolRoster(
     throw new Error('rosterId is required');
   }
 
-  await assertManagerForRoster(rosterId);
+  const { roster } = await assertManagerForRoster(rosterId);
 
   const playerRows = await db
     .select({ id: schema.players.id })
@@ -1334,6 +1337,7 @@ export async function deleteSchoolRoster(
 
   updateCacheTags(CACHE_TAGS.ROSTERS, CACHE_TAGS.TEAMS);
   revalidateGameHubs();
+  revalidateSeasons(roster.seasonId);
 
   return { success: true, rosterId };
 }
@@ -1719,6 +1723,7 @@ export async function enrollPlayerToRoster(
   };
 
   updateCacheTags(CACHE_TAGS.ROSTERS, CACHE_TAGS.PLAYERS, CACHE_TAGS.TEAMS);
+  revalidateSeasons(roster.seasonId);
   await notifyMembershipChanged([memberId]);
 
   return {
@@ -1758,12 +1763,13 @@ export async function removePlayerFromRoster(
     throw new Error('rosterId and playerId are required');
   }
 
-  await assertManagerForRoster(rosterId);
+  const { roster } = await assertManagerForRoster(rosterId);
 
   const removal = await db.transaction((tx) => removePlayerFromRosterTx(tx, { playerId, rosterId }));
 
   if (removal.removed && removal.studentRecord === 'deleted') await sweepOrphanStudentIds();
   updateCacheTags(...removalCacheTags(removal), CACHE_TAGS.TEAMS);
+  revalidateSeasons(roster.seasonId);
   if (removal.removed) await notifyMembershipChanged([removal.memberId]);
 
   return {
@@ -1917,6 +1923,7 @@ export async function movePlayerToRoster(
   if (outcome.kind === 'rejected') return reject(outcome.error);
 
   updateCacheTags(CACHE_TAGS.ROSTERS, CACHE_TAGS.PLAYERS, CACHE_TAGS.TEAMS);
+  revalidateSeasons(from.roster.seasonId);
   await notifyMembershipChanged([outcome.player.memberId]);
 
   return {
@@ -2023,6 +2030,7 @@ export async function updateRosterPlayerRole(
   if (rejection) return reject(rejection);
 
   updateCacheTags(CACHE_TAGS.ROSTERS, CACHE_TAGS.PLAYERS, CACHE_TAGS.TEAMS);
+  revalidateSeasons(roster.seasonId);
   await notifyMembershipChanged([targetPlayer.memberId]);
 
   return {

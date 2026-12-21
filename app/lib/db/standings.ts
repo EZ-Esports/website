@@ -448,8 +448,13 @@ export async function updateSeasonStandingInDb(
   return res[0];
 }
 
+/** Returns the deleted row's season, so its pages can be revalidated. */
 export async function deleteSeasonStandingInDb(id: string) {
-  await db.delete(schema.seasonStandings).where(eq(schema.seasonStandings.id, id));
+  const res = await db
+    .delete(schema.seasonStandings)
+    .where(eq(schema.seasonStandings.id, id))
+    .returning({ seasonId: schema.seasonStandings.seasonId });
+  return res[0]?.seasonId;
 }
 
 export async function deleteDivisionStandingsInDb(seasonId: string, division: string) {

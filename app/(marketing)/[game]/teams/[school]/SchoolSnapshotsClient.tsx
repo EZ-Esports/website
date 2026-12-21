@@ -1,6 +1,4 @@
-'use client';
-
-import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import Card from '@/app/components/ui/Card';
 import Badge from '@/app/components/ui/Badge';
 import Button from '@/app/components/ui/Button';
@@ -36,11 +34,22 @@ export interface SchoolDetailData {
   seasons: SeasonTeamSnapshot[];
 }
 
+export interface SchoolSeasonLink {
+  name: string;
+  isCurrent: boolean;
+  isSelected: boolean;
+  href: string;
+}
+
 interface SchoolSnapshotsClientProps {
   school: SchoolDetailData;
+  /** The one season this page shows; absent when the school has none. */
+  snapshot: SeasonTeamSnapshot | undefined;
+  /** Every season the school is in, each on its own page. */
+  seasonLinks: SchoolSeasonLink[];
   gameDisplayName: string;
-  /** Seasons whose outcomes are hidden; their records read "0-0" instead of the redacted "Unpublished". */
-  hiddenSeasonIds: string[];
+  /** The shown season's outcomes are hidden; its records read "0-0" instead of the redacted "Unpublished". */
+  outcomesHidden: boolean;
 }
 
 /** Division sort helper: Varsity on top (1), Junior Varsity on bottom (100) */
@@ -54,33 +63,15 @@ export function sortRostersByDivision<T extends { name: string }>(rosters: T[]):
   return [...rosters].sort((a, b) => getRank(a.name) - getRank(b.name));
 }
 
-export default function SchoolSnapshotsClient({ school, gameDisplayName, hiddenSeasonIds }: SchoolSnapshotsClientProps) {
-  const hiddenSeasons = useMemo(() => new Set(hiddenSeasonIds), [hiddenSeasonIds]);
-  // Determine default season: Active season if flagged, otherwise the first (most recent) season
-  const defaultSeasonName = useMemo(() => {
-    const active = school.seasons.find((s) => s.isSeasonActive);
-    return active ? active.seasonName : (school.seasons[0]?.seasonName || 'all');
-  }, [school]);
-
-  const [selectedSeason, setSelectedSeason] = useState<string>(defaultSeasonName);
-
-  // Extract available seasons for this school
-  const availableSeasons = useMemo(() => {
-    return school.seasons.map((s) => s.seasonName);
-  }, [school]);
-
-  // Filter season team snapshots
-  const filteredSeasons = useMemo(() => {
-    if (selectedSeason === 'all') return school.seasons;
-    return school.seasons.filter((s) => s.seasonName === selectedSeason);
-  }, [school, selectedSeason]);
-
-  // Calculate total players across seasons
-  const totalPlayersCount = useMemo(() => {
-    return school.seasons.reduce((acc, season) => {
-      return acc + season.rosters.reduce((rAcc, roster) => rAcc + roster.players.length, 0);
-    }, 0);
-  }, [school]);
+export default function SchoolSnapshotsClient({
+  school,
+  snapshot,
+  seasonLinks,
+  gameDisplayName,
+  outcomesHidden,
+}: SchoolSnapshotsClientProps) {
+  const squadCount = snapshot?.rosters.length ?? 0;
+  const playerCount = snapshot?.rosters.reduce((acc, roster) => acc + roster.players.length, 0) ?? 0;
 
   return (
     <div className="space-y-8">
@@ -127,67 +118,50 @@ export default function SchoolSnapshotsClient({ school, gameDisplayName, hiddenS
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 text-xs text-foreground-secondary">
           <div className="bg-surface-sunken/60 rounded-xl p-3.5 border border-line/40">
             <span className="block text-foreground-muted">Season Snapshots</span>
-            <strong className="text-foreground text-base sm:text-lg font-black">{school.seasons.length}</strong>
+            <strong className="text-foreground text-base sm:text-lg font-black">{seasonLinks.length}</strong>
           </div>
           <div className="bg-surface-sunken/60 rounded-xl p-3.5 border border-line/40">
             <span className="block text-foreground-muted">Division Squads</span>
-            <strong className="text-foreground text-base sm:text-lg font-black">
-              {school.seasons.reduce((acc, s) => acc + s.rosters.length, 0)}
-            </strong>
+            <strong className="text-foreground text-base sm:text-lg font-black">{squadCount}</strong>
           </div>
           <div className="col-span-2 sm:col-span-1 bg-surface-sunken/60 rounded-xl p-3.5 border border-line/40">
             <span className="block text-foreground-muted">Registered Students</span>
-            <strong className="text-foreground text-base sm:text-lg font-black">{totalPlayersCount}</strong>
+            <strong className="text-foreground text-base sm:text-lg font-black">{playerCount}</strong>
           </div>
         </div>
       </Card>
 
-      {/* Season Filter Selector Tabs (Current Season Selected by Default) */}
-      {availableSeasons.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-4 px-4 sm:mx-0 sm:px-0 scroll-smooth snap-x touch-manipulation">
+      {/* Season tabs: one page per season (Current Season on the bare URL) */}
+      {seasonLinks.length > 0 && (
+        <nav aria-label="Season" className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-4 px-4 sm:mx-0 sm:px-0 scroll-smooth snap-x touch-manipulation">
           <span className="text-xs font-bold uppercase tracking-wider text-foreground-muted shrink-0 mr-2 hidden sm:inline">
-            Filter Season:
+            Season:
           </span>
-          {availableSeasons.map((seasonName) => {
-            const seasonObj = school.seasons.find((s) => s.seasonName === seasonName);
-            const isActive = selectedSeason === seasonName;
-            return (
-              <button
-                key={seasonName}
-                type="button"
-                onClick={() => setSelectedSeason(seasonName)}
-                className={`px-4 py-2 min-h-[40px] text-xs font-bold rounded-xl border transition-colors cursor-pointer whitespace-nowrap snap-start shrink-0 ${
-                  isActive
-                    ? 'bg-accent text-on-accent border-accent'
-                    : 'bg-surface-sunken border-line text-foreground-secondary hover:text-foreground hover:border-foreground-muted/40'
-                }`}
-              >
-                {seasonName} {seasonObj?.isSeasonActive ? '(Current Season)' : ''}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setSelectedSeason('all')}
-            className={`px-4 py-2 min-h-[40px] text-xs font-bold rounded-xl border transition-colors cursor-pointer whitespace-nowrap snap-start shrink-0 ${
-              selectedSeason === 'all'
-                ? 'bg-accent text-on-accent border-accent'
-                : 'bg-surface-sunken border-line text-foreground-secondary hover:text-foreground hover:border-foreground-muted/40'
-            }`}
-          >
-            All Seasons ({school.seasons.length})
-          </button>
-        </div>
+          {seasonLinks.map((link) => (
+            <Link
+              key={link.name}
+              href={link.href}
+              aria-current={link.isSelected ? 'page' : undefined}
+              className={`px-4 py-2 min-h-[40px] flex items-center text-xs font-bold rounded-xl border transition-colors whitespace-nowrap snap-start shrink-0 ${
+                link.isSelected
+                  ? 'bg-accent text-on-accent border-accent'
+                  : 'bg-surface-sunken border-line text-foreground-secondary hover:text-foreground hover:border-foreground-muted/40'
+              }`}
+            >
+              {link.name} {link.isCurrent ? '(Current Season)' : ''}
+            </Link>
+          ))}
+        </nav>
       )}
 
-      {/* Season Team Snapshots List */}
+      {/* The season's team snapshot */}
       <div className="space-y-8">
-        {filteredSeasons.length === 0 ? (
+        {!snapshot ? (
           <div className="text-center p-12 text-foreground-muted text-sm bg-surface-raised/40 rounded-2xl border border-line">
-            No team snapshots registered for this season filter.
+            No team snapshots registered for this school yet.
           </div>
         ) : (
-          filteredSeasons.map((season) => {
+          [snapshot].map((season) => {
             // Sort rosters: Varsity on top, Junior Varsity on bottom
             const sortedRosters = sortRostersByDivision(season.rosters);
 
@@ -224,7 +198,7 @@ export default function SchoolSnapshotsClient({ school, gameDisplayName, hiddenS
                           <span>{roster.name === 'JV' ? 'Junior Varsity' : roster.name} Division</span>
                         </h3>
                         <Badge size="sm" variant="neutral">
-                          Record: {hiddenSeasons.has(season.seasonId) ? '0-0' : roster.record}
+                          Record: {outcomesHidden ? '0-0' : roster.record}
                         </Badge>
                       </div>
 

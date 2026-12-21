@@ -5,6 +5,7 @@ import Card from '@/app/components/ui/Card';
 import Badge from '@/app/components/ui/Badge';
 import { getCachedRecentResults } from '@/app/lib/db/queries';
 import { canonicalGameSlug, GAMES } from '@/app/lib/constants';
+import { seasonPath } from '@/app/lib/season-routes';
 import type { GameSlug } from '@/app/types';
 import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 
@@ -71,9 +72,10 @@ export default async function LeaguePulse() {
           const gameSlug = canonicalGameSlug(match.gameSlug);
           const gameConfig = GAMES[gameSlug as GameSlug];
           const isTournament = gameConfig?.competitionModel === 'tournament';
+          const season = match.isCurrentSeason ? null : match.seasonKey;
           const matchHref = isTournament
-            ? `/${gameSlug}/bracket?season=${encodeURIComponent(match.seasonName)}`
-            : `/${gameSlug}/schedule?season=${encodeURIComponent(match.seasonName)}&division=${encodeURIComponent(match.division)}`;
+            ? seasonPath(gameSlug, 'bracket', season)
+            : `${seasonPath(gameSlug, 'schedule', season)}?division=${encodeURIComponent(match.division)}`;
 
           return (
             <Link

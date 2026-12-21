@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { GAMES, GAME_SLUGS, ROUTES, getGameDivisionRoute, getGameSubRoute } from '@/app/lib/constants';
+import { GAMES, GAME_SLUGS, getGameDivisionRoute, getGameSubRoute } from '@/app/lib/constants';
+import { archivePath } from '@/app/lib/season-routes';
 import type { GameSlug } from '@/app/types';
 import Section from '@/app/components/ui/Section';
 import Tile from '@/app/components/ui/Tile';
@@ -628,7 +629,7 @@ export default async function GameHubView({ params, division }: GameHubViewProps
         <div className="mt-10 pt-6 border-t border-line/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-foreground-secondary">
           <p>Looking for previous seasons, past match history, or champion schools?</p>
           <Link
-            href={`${ROUTES.archives}?game=${slug}`}
+            href={archivePath(slug)}
             className="inline-flex items-center gap-1.5 font-bold text-foreground hover:text-accent transition-colors shrink-0"
           >
             <span>Browse {gameConfig.displayName} Archives</span>

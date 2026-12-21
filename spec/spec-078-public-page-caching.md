@@ -96,3 +96,4 @@ request. A build that reuses `.next/cache` can hide this kind of failure.
 
 `/[game]/standings`, `/[game]/schedule`, `/[game]/bracket` and `/archives` read
 `searchParams`. Caching them means moving those filters into the path or the client.
+(Done in [spec-079](spec-079-season-pages.md), which also replaces the team-page revalidation above.)

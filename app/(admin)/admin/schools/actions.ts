@@ -7,7 +7,8 @@ import { eq } from 'drizzle-orm';
 import { revalidatePath, updateTag } from 'next/cache';
 import { slugify, safeUrl, sanitizeDbError } from '@/app/lib/text-utils';
 import { cleanupEntityStorage, isKeyScopedToEntity, sanitizeEntityId } from '@/app/lib/storage';
-import { revalidateGameHubs, revalidateTeamPages } from '@/app/lib/revalidate-public';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateMissingSchools, revalidateSchool } from '@/app/lib/revalidate-seasons';
 
 async function requireSchoolsPermission() {
   return requirePermission(Permissions.MANAGE_SCHOOLS);
@@ -19,7 +20,6 @@ function revalidateAll() {
   revalidatePath('/admin/schools');
   revalidatePath('/');
   revalidateGameHubs();
-  revalidateTeamPages();
 }
 
 export async function addSchool(formData: FormData) {
@@ -59,6 +59,7 @@ export async function addSchool(formData: FormData) {
     return { success: false, error: sanitizeDbError(error) };
   }
   revalidateAll();
+  revalidateMissingSchools();
   return { success: true };
 }
 
@@ -95,6 +96,7 @@ export async function updateSchool(id: string, formData: FormData) {
     return { success: false, error: sanitizeDbError(error) };
   }
   revalidateAll();
+  await revalidateSchool(id);
   return { success: true };
 }
 
@@ -107,6 +109,7 @@ export async function deleteSchool(id: string) {
   await cleanupEntityStorage('schools', id);
 
   revalidateAll();
+  await revalidateSchool(id);
 }
 
 export async function toggleSchoolActive(id: string, isActive: boolean) {
@@ -121,5 +124,6 @@ export async function toggleSchoolActive(id: string, isActive: boolean) {
     return { success: false, error: 'Could not update status. Please try again.' };
   }
   revalidateAll();
+  await revalidateSchool(id);
   return { success: true };
 }

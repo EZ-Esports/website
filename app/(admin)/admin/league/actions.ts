@@ -16,7 +16,9 @@ import {
   updateSeasonInDb,
   deleteSeasonInDb,
 } from '@/app/lib/db/queries';
-import { revalidateGameHubs, revalidateTeamPages } from '@/app/lib/revalidate-public';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateSeasonList, revalidateSeasons } from '@/app/lib/revalidate-seasons';
+import { getGameSeasonRefs, getGameSeasonRefsOfSeason } from '@/app/lib/db/season-pages';
 
 function slugify(value: string): string {
   return value
@@ -97,8 +99,11 @@ export async function updateGame(id: string, formData: FormData) {
 export async function deleteGame(id: string) {
   await requirePermission(Permissions.MANAGE_LEAGUE);
   try {
+    const { gameSlug, seasons } = await getGameSeasonRefs(id);
     await deleteGameInDb(id);
     revalidateLeague();
+    revalidateSeasons(...seasons.map((s) => s.id));
+    revalidateSeasonList(gameSlug);
     return { success: true };
   } catch (error) {
     console.error(error);
@@ -124,9 +129,13 @@ export async function createSeason(formData: FormData) {
       return { success: false, error: SEASON_NAME_ERROR };
     }
 
+    const before = await getGameSeasonRefs(gameId);
     const season = await createSeasonInDb({ gameId, name, isActive, standingsFormat });
 
     revalidateLeague();
+    // Activating retires (and publishes) the season that was active.
+    if (isActive) revalidateSeasons(...before.seasons.filter((s) => s.isActive).map((s) => s.id));
+    revalidateSeasonList(before.gameSlug);
     return { success: true, season };
   } catch (error) {
     console.error(error);
@@ -158,9 +167,15 @@ export async function updateSeason(id: string, formData: FormData) {
       }
     }
 
+    const before = await getGameSeasonRefsOfSeason(id);
     const season = await updateSeasonInDb(id, { name, isActive, standingsFormat });
 
     revalidateLeague();
+    const old = before.seasons.find((s) => s.id === id);
+    // Activating also retires (and publishes) the season that was active.
+    revalidateSeasons(id, ...(isActive ? before.seasons.filter((s) => s.isActive).map((s) => s.id) : []));
+    // Every page of the game shows its season picker, so only a change to what that lists reaches them.
+    if (old?.name !== name || old.isActive !== isActive) revalidateSeasonList(before.gameSlug);
     return { success: true, season };
   } catch (error) {
     console.error(error);
@@ -171,8 +186,11 @@ export async function updateSeason(id: string, formData: FormData) {
 export async function deleteSeason(id: string) {
   await requirePermission(Permissions.MANAGE_LEAGUE);
   try {
+    const { gameSlug } = await getGameSeasonRefsOfSeason(id);
     await deleteSeasonInDb(id);
     revalidateLeague();
+    revalidateSeasons(id);
+    revalidateSeasonList(gameSlug);
     return { success: true };
   } catch (error) {
     console.error(error);
@@ -269,8 +287,7 @@ async function setSeasonOutcomesFinalized(seasonId: string, finalized: boolean) 
     // refreshes `/`) backs the public season list that carries the published flag.
     updateTag('matches');
     updateTag('rosters');
-    revalidateTeamPages();
-    revalidatePath('/archives');
+    revalidateSeasons(seasonId);
     return { success: true };
   } catch (error) {
     console.error(error);

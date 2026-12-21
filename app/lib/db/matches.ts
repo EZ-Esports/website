@@ -39,7 +39,7 @@ import {
   type StandingsFormat,
 } from './match-page';
 import { FORM_LENGTH, buildFormGuide, type FormOutcome } from '@/app/lib/game-hub-form';
-import { getActiveSeasonForGame, getSeasonsWithGames } from './league';
+import { getActiveSeasonForGame } from './league';
 import {
   canonicalDivisionSql,
   getGameSeasonSummary,
@@ -195,8 +195,6 @@ export function buildMatchesPageQuery(params: MatchesPageParams, publicOnly = fa
       division: canonicalDivisionSql(homeRoster.division),
       homeTeam: homeSchool.name,
       awayTeam: awaySchool.name,
-      notes: schema.matches.notes,
-      mvp: schema.matches.mvp,
     })
     .from(schema.matches)
     .innerJoin(schema.seasons, eq(schema.matches.seasonId, schema.seasons.id))
@@ -299,8 +297,6 @@ export function buildSeasonMatchesQuery(seasonId: string, division?: string, pub
       division: canonicalDivisionSql(homeRoster.division),
       homeTeam: homeSchool.name,
       awayTeam: awaySchool.name,
-      notes: schema.matches.notes,
-      mvp: schema.matches.mvp,
     })
     .from(schema.matches)
     .innerJoin(homeRoster, eq(schema.matches.homeRosterId, homeRoster.id))
@@ -425,6 +421,8 @@ export const getCachedRecentResults = unstable_cache(
         gameSlug: schema.games.slug,
         gameShortName: schema.games.shortName,
         seasonName: schema.seasons.name,
+        seasonKey: schema.seasons.name,
+        isCurrentSeason: schema.seasons.isActive,
       })
       .from(schema.matches)
       .innerJoin(schema.seasons, eq(schema.matches.seasonId, schema.seasons.id))
@@ -465,10 +463,13 @@ export const getCachedRecentResults = unstable_cache(
         gameSlug: schema.games.slug,
         gameShortName: schema.games.shortName,
         seasonName: schema.tournaments.name,
+        seasonKey: schema.tournaments.slug,
+        isCurrentSeason: sql<boolean>`coalesce(${schema.seasons.isActive}, false)`,
       })
       .from(schema.tournamentMatches)
       .innerJoin(schema.tournaments, eq(schema.tournamentMatches.tournamentId, schema.tournaments.id))
       .innerJoin(schema.games, eq(schema.tournaments.gameId, schema.games.id))
+      .leftJoin(schema.seasons, eq(schema.tournaments.seasonId, schema.seasons.id))
       .leftJoin(homeSchool, eq(schema.tournamentMatches.homeSchoolId, homeSchool.id))
       .leftJoin(awaySchool, eq(schema.tournamentMatches.awaySchoolId, awaySchool.id))
       .where(
@@ -491,7 +492,7 @@ export const getCachedRecentResults = unstable_cache(
       scheduledAt: r.scheduledAt.toISOString(),
     }));
   },
-  ['recent-results'],
+  ['recent-results-v2'],
   { tags: ['matches', 'tournament_matches', 'schools', 'rosters', 'teams', 'games', 'seasons', 'tournaments'] }
 );
 
@@ -519,9 +520,11 @@ export function pickChampionsBySeason(
   return bySeason;
 }
 
-export async function getArchiveIndex() {
-  const [seasons, counts, champions] = await Promise.all([
-    getSeasonsWithGames(),
+/** Match count and champion for each of a game's seasons. */
+export async function getArchiveSeasons<T extends { id: string; outcomesPublic: boolean }>(seasons: T[]) {
+  if (seasons.length === 0) return [];
+  const seasonIds = seasons.map((s) => s.id);
+  const [counts, champions] = await Promise.all([
     db
       .select({ seasonId: schema.matches.seasonId, matchCount: count() })
       .from(schema.matches)
@@ -530,7 +533,7 @@ export async function getArchiveIndex() {
       .leftJoin(homeTeam, inScope(homeRoster, homeTeam))
       .leftJoin(awayTeam, inScope(awayRoster, awayTeam))
       // Only fixtures between two members of the season are public, so only they are counted.
-      .where(bothMembers(homeTeam, awayTeam))
+      .where(and(bothMembers(homeTeam, awayTeam), inArray(schema.matches.seasonId, seasonIds)))
       .groupBy(schema.matches.seasonId),
     db
       .select({
@@ -542,7 +545,7 @@ export async function getArchiveIndex() {
       .from(schema.seasonStandings)
       .innerJoin(schema.schools, eq(schema.seasonStandings.schoolId, schema.schools.id))
       .innerJoin(schema.seasonSchools, snapshotMember(schema.seasonStandings))
-      .where(eq(schema.seasonStandings.rank, 1)),
+      .where(and(eq(schema.seasonStandings.rank, 1), inArray(schema.seasonStandings.seasonId, seasonIds))),
   ]);
 
   const countBySeason = new Map(counts.map((c) => [c.seasonId, c.matchCount]));

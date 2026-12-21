@@ -32,6 +32,7 @@ export function buildGameTournamentsQuery(gameSlug: string) {
       gameSlug: schema.games.slug,
       gameDisplayName: schema.games.displayName,
       isSeasonActive: schema.seasons.isActive,
+      seasonName: schema.seasons.name,
     })
     .from(schema.tournaments)
     .innerJoin(schema.games, eq(schema.tournaments.gameId, schema.games.id))

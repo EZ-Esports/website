@@ -9,7 +9,8 @@ import { db } from '@/app/lib/db';
 import * as schema from '@/app/lib/db/schema';
 import { dbErrorChain } from '@/app/lib/text-utils';
 import { planSchoolRosters } from '@/app/lib/season-schools';
-import { revalidateGameHubs, revalidateTeamPages } from '@/app/lib/revalidate-public';
+import { revalidateGameHubs } from '@/app/lib/revalidate-public';
+import { revalidateSchoolPages, revalidateSeasons } from '@/app/lib/revalidate-seasons';
 
 const inputSchema = z.object({
   seasonId: z.string().uuid(),
@@ -36,7 +37,7 @@ export type RemoveSchoolFromSeasonResult =
  * Caches and pages that show a season's schools. Membership decides what the public sees (team
  * lists, schedule, standings, hub, archive), so the public pages are refreshed too.
  */
-function refreshSeasonSchools(seasonId: string) {
+function refreshSeasonSchools(seasonId: string, schoolId: string) {
   updateTag('teams');
   updateTag('rosters');
   updateTag('matches');
@@ -46,8 +47,8 @@ function refreshSeasonSchools(seasonId: string) {
   revalidatePath('/portal');
   revalidatePath('/');
   revalidateGameHubs();
-  revalidateTeamPages();
-  revalidatePath('/archives');
+  revalidateSeasons(seasonId);
+  revalidateSchoolPages(schoolId);
 }
 
 /**
@@ -148,7 +149,7 @@ export async function addSchoolToSeason(input: { seasonId: string; schoolId: str
     });
 
     if (result.success && (result.teamCreated || result.rostersCreated.length > 0)) {
-      refreshSeasonSchools(seasonId);
+      refreshSeasonSchools(seasonId, schoolId);
     }
     return result;
   } catch (error) {
@@ -220,7 +221,7 @@ export async function removeSchoolFromSeason(input: { seasonId: string; schoolId
       return { success: true as const, schoolName: school.name, alreadyRemoved: false, hiddenMatches };
     });
 
-    if (result.success && !result.alreadyRemoved) refreshSeasonSchools(seasonId);
+    if (result.success && !result.alreadyRemoved) refreshSeasonSchools(seasonId, schoolId);
     return result;
   } catch (error) {
     console.error(error);

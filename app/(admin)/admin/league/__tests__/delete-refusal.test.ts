@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/app/lib/auth', () => ({ requirePermission: vi.fn(async () => ({})) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
+vi.mock('@/app/lib/db/season-pages', () => ({
+  getGameSeasonRefs: vi.fn(async () => ({ gameSlug: 'valorant', seasons: [] })),
+  getGameSeasonRefsOfSeason: vi.fn(async () => ({ gameSlug: 'valorant', seasons: [] })),
+}));
 vi.mock('@/app/lib/db/queries', () => ({
   createGameInDb: vi.fn(),
   updateGameInDb: vi.fn(),
