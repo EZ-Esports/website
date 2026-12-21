@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { db } from './index';
 import * as schema from './schema';
 import { inScope } from './season-membership';
-import { and, asc, count, desc, eq, inArray, isNull, notExists, or } from 'drizzle-orm';
+import { and, asc, count, countDistinct, desc, eq, inArray, isNull, ne, notExists, or } from 'drizzle-orm';
 import { canonicalDivision } from './match-page';
 import { slugify } from '@/app/lib/text-utils';
 import { getTeamStandingsRecords } from './standings';
@@ -69,6 +69,23 @@ async function rostersOfMembers(memberIds: string[]) {
     .where(inArray(schema.seasonSchools.id, memberIds));
   return rows.map((r) => ({ ...r.roster, teamId: r.teamId }));
 }
+
+/**
+ * Distinct students who have played on any roster, across every season: a
+ * student on three rosters counts once, and coaches are left out. One count
+ * instead of shipping the players table.
+ */
+export const getCachedStudentPlayerCount = unstable_cache(
+  async (): Promise<number> => {
+    const [row] = await db
+      .select({ value: countDistinct(schema.players.memberId) })
+      .from(schema.players)
+      .where(ne(schema.players.role, 'coach'));
+    return row?.value ?? 0;
+  },
+  ['student-player-count'],
+  { tags: ['players'] }
+);
 
 /**
  * Count teams that do not yet have a single roster created, in ACTIVE seasons only: this is a to-do list for

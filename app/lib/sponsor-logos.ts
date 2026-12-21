@@ -20,9 +20,16 @@ export interface LocalSponsorLogo {
   scale?: number;
 }
 
-/** Lower-cases a sponsor name and drops everything but letters and digits. */
+/**
+ * Lower-cases a sponsor name, folds accented letters to their base letter
+ * ("Nestlé" to "nestle"), and drops everything but letters and digits.
+ */
 export function normalizeSponsorName(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
 }
 
 const LOCAL_SPONSOR_LOGOS: Record<string, LocalSponsorLogo> = {

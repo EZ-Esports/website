@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePrefersReducedMotion } from '@/app/lib/hooks/usePrefersReducedMotion';
 
 interface CountUpProps {
   value: number;
@@ -22,11 +23,12 @@ const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 export default function CountUp({ value, suffix = '', durationMs = 1400 }: CountUpProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(value);
+  const reduceMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const node = ref.current;
     if (!node || typeof IntersectionObserver === 'undefined') return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (reduceMotion) return;
 
     let frame = 0;
     let first = true;
@@ -58,11 +60,11 @@ export default function CountUp({ value, suffix = '', durationMs = 1400 }: Count
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [value, durationMs]);
+  }, [value, durationMs, reduceMotion]);
 
   return (
     <span ref={ref} className="tabular-nums">
-      <span aria-hidden="true">{`${shown.toLocaleString('en-US')}${suffix}`}</span>
+      <span aria-hidden="true">{`${(reduceMotion ? value : shown).toLocaleString('en-US')}${suffix}`}</span>
       <span className="sr-only">{`${value.toLocaleString('en-US')}${suffix}`}</span>
     </span>
   );

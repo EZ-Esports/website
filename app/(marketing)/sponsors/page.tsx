@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 import { FiArrowDown, FiArrowRight, FiCheck, FiMonitor, FiAward, FiUsers } from 'react-icons/fi';
 import { Eyebrow, SectionHeader } from '@/app/components/ui/SectionHeader';
 import CutCTA from '@/app/components/ui/CutCTA';
@@ -71,9 +72,15 @@ const OPPORTUNITIES = [
 
 function TierMark({ included }: { included: boolean }) {
   return included ? (
-    <span className="text-accent" aria-label="Included">✓</span>
+    <>
+      <span className="text-accent" aria-hidden="true">✓</span>
+      <span className="sr-only">Included</span>
+    </>
   ) : (
-    <span className="text-foreground-muted" aria-label="Not included">—</span>
+    <>
+      <span className="text-foreground-muted" aria-hidden="true">—</span>
+      <span className="sr-only">Not included</span>
+    </>
   );
 }
 
@@ -209,11 +216,12 @@ export default async function SponsorsPage() {
                 className="h-auto w-full object-cover"
               />
             </div>
+            {/* Below the photo on phones, where an overlay would hide too much of it; overlapping its corner from sm up. */}
             <div
-              className="absolute -bottom-4 left-4 right-4 rounded-xl border border-line bg-surface-raised/95 px-5 py-4 shadow-2xl shadow-black/40 sm:left-auto sm:right-6 sm:max-w-[16rem]"
+              className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-surface-raised px-4 py-3 sm:absolute sm:-bottom-4 sm:right-6 sm:mt-0 sm:block sm:max-w-[16rem] sm:bg-surface-raised/95 sm:px-5 sm:py-4 sm:shadow-2xl sm:shadow-black/40"
               aria-hidden="true"
             >
-              <p className="text-3xl font-black text-accent">200+</p>
+              <p className="text-2xl font-black text-accent sm:text-3xl">200+</p>
               <p className="text-xs font-bold uppercase tracking-wider text-foreground-secondary">
                 Sign-ups in the first week, at one school
               </p>
@@ -243,14 +251,14 @@ export default async function SponsorsPage() {
               </figcaption>
             </figure>
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm font-bold">
-              <a href={ROUTES.leadership} className="group inline-flex min-h-[44px] items-center gap-1.5 text-accent hover:underline">
+              <Link href={ROUTES.leadership} className="group inline-flex min-h-[44px] items-center gap-1.5 text-accent hover:underline">
                 Meet the student leaders
                 <FiArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </a>
-              <a href={ROUTES.about} className="group inline-flex min-h-[44px] items-center gap-1.5 text-accent hover:underline">
+              </Link>
+              <Link href={ROUTES.about} className="group inline-flex min-h-[44px] items-center gap-1.5 text-accent hover:underline">
                 Read our story
                 <FiArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </a>
+              </Link>
             </div>
           </div>
         </div>

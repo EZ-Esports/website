@@ -12,14 +12,20 @@ import SponsorLogo from '../SponsorLogo';
 const queries = vi.hoisted(() => ({
   getCachedSponsors: vi.fn(),
   getCachedSchools: vi.fn(),
-  getCachedPlayers: vi.fn(),
+  getCachedStudentPlayerCount: vi.fn(),
   getSeasonsWithGames: vi.fn(),
 }));
 vi.mock('@/app/lib/db/queries', () => queries);
 
 const { default: SponsorsPage, metadata } = await import('../page');
+const { summarizeSchoolYears } = await import('../impact-stats');
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `row-${i}` }));
+// One season row per game per school year, as the real table stores them:
+// three games over four years is twelve rows but four school years.
+const SEASON_ROWS = ['2023-24', '2024-25', '2022-23', '2025-26'].flatMap((name) =>
+  ['valorant', 'league-of-legends', 'team-fight-tactics'].map((game) => ({ id: `${game}-${name}`, name })),
+);
 const LIVE_SPONSORS = ['Nike', 'Roc Nation', 'Gen.G', 'ByteDance'].map((name, i) => ({
   id: `sp-${i}`,
   name,
@@ -32,8 +38,8 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   queries.getCachedSponsors.mockResolvedValue(LIVE_SPONSORS);
   queries.getCachedSchools.mockResolvedValue(rows(37));
-  queries.getCachedPlayers.mockResolvedValue(rows(812));
-  queries.getSeasonsWithGames.mockResolvedValue(rows(14));
+  queries.getCachedStudentPlayerCount.mockResolvedValue(812);
+  queries.getSeasonsWithGames.mockResolvedValue(SEASON_ROWS);
 });
 
 describe('sponsor logo fallback', () => {
@@ -41,6 +47,7 @@ describe('sponsor logo fallback', () => {
     expect(normalizeSponsorName('Gen.G')).toBe('geng');
     expect(normalizeSponsorName(' Roc  Nation ')).toBe('rocnation');
     expect(normalizeSponsorName('BYTEDANCE')).toBe('bytedance');
+    expect(normalizeSponsorName('Nestlé Café')).toBe('nestlecafe');
   });
 
   it('has a bundled logo for each current sponsor, and the file exists', () => {
@@ -102,17 +109,34 @@ describe('Sponsors page', () => {
     expect(html).toContain('href="#support"');
   });
 
+  it('counts school years, not one season row per game', () => {
+    expect(summarizeSchoolYears(SEASON_ROWS)).toEqual({ count: 4, first: '2022-23' });
+    expect(summarizeSchoolYears([])).toEqual({ count: 0, first: null });
+  });
+
   it('shows live league counts in the impact band', async () => {
     const html = await renderPage();
     for (const [value, label] of [
       ['37', 'Member schools'],
       ['812', 'Student players'],
-      ['6', 'Game titles'],
-      ['14', 'Seasons played'],
+      ['6', 'Game titles offered'],
+      ['4', 'School years'],
     ]) {
       expect(html).toContain(label);
       expect(html).toContain(`<span class="sr-only">${value}</span>`);
     }
+    expect(html).toContain('Of league play, since 2022-23');
+  });
+
+  it('announces the tier marks as text and hides the marquee repeats', async () => {
+    const html = await renderPage();
+    expect(html).toContain('<span class="sr-only">Included</span>');
+    expect(html).toContain('<span class="sr-only">Not included</span>');
+    expect(html).not.toContain('aria-label="Included"');
+    // Four sponsors padded to 32 tiles: only the first four are announced.
+    expect(html.match(/role="img" aria-label="[^"]+ logo"/g)).toHaveLength(32);
+    expect(html.match(/<div aria-hidden="true" class="flex h-12 /g)).toHaveLength(28);
+    expect(html.match(/<div class="flex h-12 /g)).toHaveLength(4);
   });
 
   it('builds every section, and the closing call to action offers email and /contact', async () => {
@@ -130,7 +154,7 @@ describe('Sponsors page', () => {
   it('falls back to published figures and drops seasons when the database is down', async () => {
     queries.getCachedSponsors.mockRejectedValue(new Error('db down'));
     queries.getCachedSchools.mockRejectedValue(new Error('db down'));
-    queries.getCachedPlayers.mockRejectedValue(new Error('db down'));
+    queries.getCachedStudentPlayerCount.mockRejectedValue(new Error('db down'));
     queries.getSeasonsWithGames.mockRejectedValue(new Error('db down'));
 
     const html = await renderPage();
@@ -138,7 +162,7 @@ describe('Sponsors page', () => {
     expect(html).not.toContain('Join others in supporting EZ Esports');
     expect(html).toContain('<span class="sr-only">40+</span>');
     expect(html).toContain('<span class="sr-only">1K+</span>');
-    expect(html).not.toContain('Seasons played');
+    expect(html).not.toContain('School years');
     expect(html).toContain('Fund something specific');
   });
 });

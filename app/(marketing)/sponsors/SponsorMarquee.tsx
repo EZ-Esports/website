@@ -110,7 +110,9 @@ export default function SponsorMarquee({ sponsors }: { sponsors: MarqueeSponsor[
           {items.map((item, i) => (
             <div
               key={`${item.id}-${i}`}
-              className="flex h-12 shrink-0 items-center justify-center px-4 text-foreground-secondary transition-colors duration-300 hover:text-foreground"
+              // Only the first pass is announced; the repeats exist just to fill the loop.
+              aria-hidden={i >= sponsors.length ? true : undefined}
+              className="flex h-12 shrink-0 items-center justify-center px-4 text-foreground-secondary"
             >
               <SponsorLogo name={item.name} logoUrl={item.logoUrl} height={1.75} />
             </div>
