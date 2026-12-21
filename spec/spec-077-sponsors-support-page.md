@@ -5,7 +5,7 @@
 - **Status:** Implemented, unmerged. No migration.
 - **PR / Commit:** - (branch `feat/sponsors-support-page`)
 - **Date:** 2026-12-21
-- **Scope:** `app/(marketing)/sponsors/page.tsx`, new `CountUp.tsx`, `GlideCTA.tsx`, `SponsorLogo.tsx`, `impact-stats.ts`, `photos.ts`, `SponsorMarquee.tsx` (logo rendering only), new `photo-files.ts`, `SponsorPhotoImage.tsx`, `scripts/build-sponsor-photos.ts`, `public/images/sponsors/photos/*`, new `app/lib/sponsor-logos.ts` and `app/lib/glide.ts` (shared with `/contact`'s `PickTopicLink`), `CutCTA` (`onClick` receives the event), `SectionHeader` (optional heading `id`), `app/globals.css` (`sponsors-drift`), `getCachedStudentPlayerCount` in `app/lib/db/teams.ts`, new `public/images/sponsors/*`, tests.
+- **Scope:** `app/(marketing)/sponsors/page.tsx`, new `CountUp.tsx`, `GlideCTA.tsx`, `SponsorLogo.tsx`, `impact-stats.ts`, `photos.ts`, `SponsorMarquee.tsx` (logo rendering only), new `photo-files.ts`, `SponsorPhotoImage.tsx`, `scripts/build-sponsor-photos.ts`, `public/images/sponsors/photos/*`, new `app/lib/sponsor-logos.ts` and `app/lib/glide.ts` (shared with `/contact`'s `PickTopicLink`), `CutCTA` (`onClick` receives the event), `SectionHeader` (optional heading `id`), `app/globals.css` (`sponsors-drift`), new `public/images/sponsors/*`, tests.
 
 ## Context
 
@@ -24,9 +24,9 @@ The page was the split landing (from spec-076's model), the marquee, and one tie
   7. Closing band "Keep the league free for the next school", after the tiers section (which keeps its full bottom padding): a full-bleed group photo, the email CTA and a `/contact` outline CTA.
   Copy is cut to a line or two per section; photos carry the rest.
 - **No prices, static cards.** Nothing in the codebase quotes a dollar amount, so each of the three cards (Power the broadcast, Host a tournament day, Back the student staff) says in one line what the money does and names the tier perk it pairs with (Broadcast overlay placement, Tournament naming rights, Brand presence at events). The cards are not links and have no number badges, no hover or press animation and no call to action. The page's email CTAs are in the closing band. The card photos have descriptive alt text.
-- **Statistics** are lifetime figures from the database, or figures the site already publishes:
-  - Schools: new `getCachedLifetimeSchoolCount()` (tags `teams`, `schools`), `count(distinct school_id)` over `season_schools` joined to non-deleted schools. It counts schools that have ever joined a league season, active or not. Fallback "40+" (the About page scoreboard).
-  - Student players: `getCachedStudentPlayerCount()` (tag `players`), `count(distinct member_id)` over `players` where `role <> 'coach'`. It counts every student ever on a school roster, each once. Fallback "1K+" (About).
+- **Statistics** match the figures the site already publishes, plus completed school years from the database:
+  - Schools: "40+", the About page scoreboard's figure (round 5: the owner chose to match About rather than show live counts).
+  - Students: "1,000+", About's "1K+" written out (round 5, owner's choice). The round-3 live queries (`getCachedLifetimeSchoolCount`, `getCachedStudentPlayerCount`) were removed with this change; the fact-check table below records what the database held on 21 Dec 2026.
   - Game titles offered: `GAME_SLUGS.length` (6), the titles the homepage showcase lists. Round 4: the owner asked to restore this figure after round 3 had switched it to the 4 games with DB seasons; the owner says the league runs more titles than the DB records.
   - School years: distinct season names whose school year has ended, by date: a year rolls over on 1 July (`currentSchoolYearStart`), so on 21 Dec 2026 the 2026-27 year is in progress and not counted. The rule does not use `is_active`, which only marks the season the public site shows per game. The detail names the first year.
   - Games and years come from one query, so if it fails both are dropped and the band shows two stats.
@@ -66,7 +66,7 @@ The page was the split landing (from spec-076's model), the marquee, and one tie
 
 - A sponsor row's uploaded `logoUrl` always wins over a bundled file. A new sponsor without an upload and without a bundled file shows its name as text, as before.
 - No figure on the page may be one the site doesn't already compute or publish. If the About page figures change, update `AUDIENCE_FACTS` and the fallbacks in `impact-stats.ts` together.
-- The lifetime school count (30) is lower than the About page's static "40+", and the student count (978) differs from its "1K+". The About figures are static copy; reconciling them is left as an open thread.
+- Round 5 resolved the earlier mismatch with About (live 30 schools / 978 students vs About's "40+" / "1K+") by using About's figures here. About remains the source of truth for these two numbers.
 - No database changes. The page only reads through existing cached queries.
 
 ## Verification
@@ -83,3 +83,5 @@ The page was the split landing (from spec-076's model), the marquee, and one tie
 - Round 2 (third commit): hero glide buttons, photos and motion as above; verified at 1440x900 and 375x812 on the dev server (no horizontal overflow; both hero buttons land their section at 89 px with focus on it), headless Chrome for full-page screenshots.
 - Review fixes (second commit): distinct school years and distinct student players instead of row counts, relabelled stats, `next/link` for internal links, tier marks announced as text, marquee repeats hidden from assistive tech, `CountUp` on the shared `usePrefersReducedMotion` hook, diacritic-folding name normalization.
 - Round 4: removed the 200+ overlay from the spotlight photo, restored the tiers section's full bottom padding so the closing band sits lower again, and restored "Game titles offered" to `GAME_SLUGS.length` (6) at the owner's request.
+
+- Round 5: Schools and Students now show About's published "40+" and "1,000+" at the owner's request; the live school and student count queries were removed.

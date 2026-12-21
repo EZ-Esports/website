@@ -1,9 +1,5 @@
 import 'server-only';
-import {
-  getCachedLifetimeSchoolCount,
-  getCachedStudentPlayerCount,
-  getSeasonsWithGames,
-} from '@/app/lib/db/queries';
+import { getSeasonsWithGames } from '@/app/lib/db/queries';
 import { seasonStartYear } from '@/app/lib/school-roster-view';
 import { GAME_SLUGS } from '@/app/lib/constants';
 
@@ -15,25 +11,13 @@ export interface ImpactStat {
 }
 
 /**
- * Fallbacks are the figures the About page already publishes ("40+ Schools",
- * "1K+ Players"), so a database outage never shows a number the site doesn't
- * already stand behind. Game titles come from the site's own list
- * (`GAME_SLUGS`). School years have no published figure, so on failure
- * that stat is left out rather than guessed.
+ * Schools and students are the figures the About page publishes ("40+
+ * Schools", "1K+ Players"), so the two pages never disagree. The owner chose
+ * these over live counts. School years have no published figure, so if the
+ * seasons query fails that stat is left out rather than guessed.
  */
 const PUBLISHED_SCHOOLS = { value: 40, suffix: '+' } as const;
-const PUBLISHED_PLAYERS = { value: 1, suffix: 'K+' } as const;
-
-/** Runs one count; a failure or a zero means "unknown", never a figure. */
-async function countOrNull(load: () => Promise<number>, what: string): Promise<number | null> {
-  try {
-    const value = await load();
-    return value > 0 ? value : null;
-  } catch (error) {
-    console.error(`Failed to load ${what} for the Sponsors page`, error);
-    return null;
-  }
-}
+const PUBLISHED_STUDENTS = { value: 1000, suffix: '+' } as const;
 
 /**
  * First calendar year of the school year in progress on `now`. School years
@@ -67,31 +51,24 @@ export function summarizeSeasons(
   };
 }
 
-/** League reach for the Sponsors impact band, lifetime figures from the same cached queries the rest of the site uses. */
+/** League reach for the Sponsors impact band: About's published figures plus completed school years from the cached seasons query. */
 export async function getImpactStats(now: Date = new Date()): Promise<ImpactStat[]> {
-  let history: ReturnType<typeof summarizeSeasons> | null = null;
-  const [schools, players] = await Promise.all([
-    countOrNull(getCachedLifetimeSchoolCount, 'schools'),
-    countOrNull(getCachedStudentPlayerCount, 'players'),
-    (async () => {
-      try {
-        history = summarizeSeasons(await getSeasonsWithGames(), now);
-      } catch (error) {
-        console.error('Failed to load seasons for the Sponsors page', error);
-      }
-    })(),
-  ]);
-  const h = history as ReturnType<typeof summarizeSeasons> | null;
+  let h: ReturnType<typeof summarizeSeasons> | null = null;
+  try {
+    h = summarizeSeasons(await getSeasonsWithGames(), now);
+  } catch (error) {
+    console.error('Failed to load seasons for the Sponsors page', error);
+  }
 
   const stats: ImpactStat[] = [
     {
-      ...(schools ? { value: schools } : PUBLISHED_SCHOOLS),
+      ...PUBLISHED_SCHOOLS,
       label: 'Schools',
       detail: 'Public, private and charter, across all five boroughs',
     },
     {
-      ...(players ? { value: players } : PUBLISHED_PLAYERS),
-      label: 'Student players',
+      ...PUBLISHED_STUDENTS,
+      label: 'Students',
       detail: 'On a school roster since the league began',
     },
   ];

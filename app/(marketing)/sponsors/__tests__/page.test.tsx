@@ -11,8 +11,6 @@ import SponsorLogo from '../SponsorLogo';
 
 const queries = vi.hoisted(() => ({
   getCachedSponsors: vi.fn(),
-  getCachedLifetimeSchoolCount: vi.fn(),
-  getCachedStudentPlayerCount: vi.fn(),
   getSeasonsWithGames: vi.fn(),
 }));
 vi.mock('@/app/lib/db/queries', () => queries);
@@ -45,8 +43,6 @@ beforeEach(() => {
   queries.getCachedSponsors.mockResolvedValue(LIVE_SPONSORS);
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
-  queries.getCachedLifetimeSchoolCount.mockResolvedValue(37);
-  queries.getCachedStudentPlayerCount.mockResolvedValue(812);
   queries.getSeasonsWithGames.mockResolvedValue(SEASON_ROWS);
 });
 
@@ -136,11 +132,11 @@ describe('Sponsors page', () => {
     expect(summarizeSeasons(SEASON_ROWS, new Date(2027, 6, 2)).completedYears).toBe(5);
   });
 
-  it('shows live league counts in the impact band', async () => {
+  it('shows the About page figures and completed school years in the impact band', async () => {
     const html = await renderPage();
     for (const [value, label] of [
-      ['37', 'Schools'],
-      ['812', 'Student players'],
+      ['40+', 'Schools'],
+      ['1,000+', 'Students'],
       ['6', 'Game titles offered'],
       ['4', 'School years'],
     ]) {
@@ -255,17 +251,15 @@ describe('Sponsors page', () => {
     }
   });
 
-  it('falls back to published figures and drops seasons when the database is down', async () => {
+  it('keeps the published figures and drops school years when the database is down', async () => {
     queries.getCachedSponsors.mockRejectedValue(new Error('db down'));
-    queries.getCachedLifetimeSchoolCount.mockRejectedValue(new Error('db down'));
-    queries.getCachedStudentPlayerCount.mockRejectedValue(new Error('db down'));
     queries.getSeasonsWithGames.mockRejectedValue(new Error('db down'));
 
     const html = await renderPage();
     expect(html).toContain('Partner announcements coming soon.');
     expect(html).not.toContain('Join others in supporting EZ Esports');
     expect(html).toContain('<span class="sr-only">40+</span>');
-    expect(html).toContain('<span class="sr-only">1K+</span>');
+    expect(html).toContain('<span class="sr-only">1,000+</span>');
     expect(html).not.toContain('School years');
     // Game titles come from the site's own list, not the database.
     expect(html).toContain('Game titles offered');
