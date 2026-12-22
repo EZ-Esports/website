@@ -302,6 +302,18 @@ Running `vercel link --yes` in a checkout with no `.vercel/` folder did not find
 
 ---
 
+## 31. Homepage nav bar solid on first load (22 Dec 2026)
+
+**Failure.** On `ezesports.org/` the header loaded solid instead of transparent over the hero, with extra top padding above the image. Scrolling down and back made the header transparent; the padding stayed.
+
+**Actual cause.** The cached homepage was served with the route `index` (seen in the live page data), so `usePathname()` gave `/index` on the server and `hasHeroRoute` returned false. The browser's path is `/`, but React does not repair mismatched attributes on hydration. Likely introduced when the homepage became cached ([spec-078](spec-078-public-page-caching.md)). A local `next build` and `next start` did not show it, including after revalidation.
+
+**Fix.** `hasHeroRoute` treats `/index` as `/`.
+
+**Do not repeat.** On a cached page, do not assume the server's `usePathname()` equals the browser's. After changing caching, check the served HTML of `/` on the deployed site once it has revalidated.
+
+---
+
 ## 16. Smaller scars
 
 - **`930299c`:** 389 matches imported `scheduled`/null — do not invent W–L from incomplete archives.

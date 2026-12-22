@@ -55,6 +55,8 @@ describe('UI Primitives and Architectural Refactors (Issue #158)', () => {
   describe('Single Source of Truth: hasHeroRoute', () => {
     it('correctly identifies routes with hero headers', () => {
       expect(hasHeroRoute('/')).toBe(true);
+      // What usePathname returns while the cached homepage is regenerated.
+      expect(hasHeroRoute('/index')).toBe(true);
       expect(hasHeroRoute('/about')).toBe(true);
       expect(hasHeroRoute('/gallery')).toBe(true);
       expect(hasHeroRoute('/news/post-123')).toBe(true);

@@ -48,7 +48,9 @@ export const HERO_ROUTES = [
 
 /** Check if current route features a full dark hero header section. */
 export function hasHeroRoute(pathname: string): boolean {
-  return HERO_ROUTES.some((route) => pathname === route) || pathname.startsWith('/news/');
+  // The cached homepage is regenerated with the pathname '/index', not '/'.
+  const path = pathname === '/index' ? ROUTES.home : pathname;
+  return HERO_ROUTES.some((route) => path === route) || path.startsWith('/news/');
 }
 
 // ============================================================================
