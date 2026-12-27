@@ -230,4 +230,4 @@ No commits 1–10 Aug.
 
 ## Staff reschedule count (spec-080)
 
-- 27 Dec 2026: staff viewing a school's portal now see its remaining reschedules per league. See [spec-080](spec-080-staff-reschedule-banner.md).
+- 27 Dec 2026 (PR #382): staff viewing a school's portal now see its remaining reschedules per league. See [spec-080](spec-080-staff-reschedule-banner.md).
