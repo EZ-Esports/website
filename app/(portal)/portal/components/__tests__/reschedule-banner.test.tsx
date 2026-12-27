@@ -120,10 +120,27 @@ describe('MatchesSection reschedule banner', () => {
     expect(screen.getByText('2026-27: Reschedules remaining Varsity: 1 of 1 · Junior Varsity: 1 of 1')).toBeTruthy();
   });
 
-  it('hides the banner from staff', () => {
-    renderSection({ seasons: [season()], isStaff: true });
-    expect(screen.queryByRole('status')).toBeNull();
-    expect(screen.queryByText(/Reschedules remaining/)).toBeNull();
+  it("shows staff each game's counts as the school's, saying staff are exempt", () => {
+    renderSection({
+      seasons: [
+        season({ gameName: 'Valorant', leagues: used(true, false) }),
+        season({ id: 'season-2', gameId: 'g2', gameName: 'League of Legends', leagues: used(true, true) }),
+      ],
+      isStaff: true,
+    });
+    expect(screen.getByText("Valorant 2026-27: School's reschedules remaining Varsity: 0 of 1 · Junior Varsity: 1 of 1")).toBeTruthy();
+    expect(screen.getByText("League of Legends 2026-27: School's reschedules remaining Varsity: 0 of 1 · Junior Varsity: 0 of 1")).toBeTruthy();
+    expect(screen.getAllByText('Each league (Varsity, JV) gets one reschedule per season. Staff are exempt from this limit.')).toHaveLength(2);
+  });
+
+  it('keeps Request reschedule for staff while the banner shows none left', () => {
+    renderSection({
+      matches: [{ ...oneMatch, rescheduleAllowanceUsed: true }],
+      seasons: [season({ leagues: used(true, true) })],
+      isStaff: true,
+    });
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Request reschedule' })).toBeTruthy();
   });
 
   it('shows no banner when there are no in-scope seasons', () => {

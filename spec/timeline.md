@@ -226,3 +226,7 @@ No commits 1–10 Aug.
 - 21 Dec 2026 (PR #378): `www.ezesports.org` was added to the Vercel project as a redirect after its certificate expired, see [incidents](incidents.md) #30.
 - 22 Dec 2026 (PR #379): the homepage header loads transparent again; the cached page had been rendered with the pathname `/index`, see [incidents](incidents.md) #31.
 - 22 Dec 2026 (PR #380): `AGENTS.md` keeps the Next.js upgrade reminder block that `next dev` writes, with a rule outside it to ask the user before acting on a reminder.
+
+## Staff reschedule count (spec-080)
+
+- 27 Dec 2026: staff viewing a school's portal now see its remaining reschedules per league. See [spec-080](spec-080-staff-reschedule-banner.md).

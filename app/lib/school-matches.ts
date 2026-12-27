@@ -63,13 +63,16 @@ export interface SchoolMatchItem {
 }
 
 /**
- * A season the manager works in (one per managed game, spec-026). Listed even with no matches, so
- * its reschedule banner always shows (spec-039).
+ * A season with a reschedule banner: one the manager works in (one per managed game, spec-026), or
+ * for a staff admin one of the school's active seasons. Listed even with no matches, so its banner
+ * always shows (spec-039).
  */
 export interface ManagedSeasonItem {
   id: string;
   name: string;
   gameId: string;
+  /** Set for staff, whose list spans every game, to tell same-named seasons apart. */
+  gameName?: string;
   /** One entry per league the school fields in this season, each with its own allowance (spec-072). */
   leagues: ManagedSeasonLeague[];
 }

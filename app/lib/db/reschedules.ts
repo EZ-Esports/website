@@ -154,6 +154,27 @@ export async function getRescheduleAllowancesUsed(
 }
 
 /**
+ * The active seasons a school is a member of, one per game. These are the seasons in which a
+ * manager can hold an editable allowance, so they are the ones shown to a staff admin.
+ */
+export async function getSchoolActiveSeasons(
+  schoolId: string
+): Promise<{ seasonId: string; seasonName: string; gameId: string; gameName: string }[]> {
+  return db
+    .select({
+      seasonId: schema.seasons.id,
+      seasonName: schema.seasons.name,
+      gameId: schema.seasons.gameId,
+      gameName: schema.games.displayName,
+    })
+    .from(schema.seasonSchools)
+    .innerJoin(schema.seasons, eq(schema.seasonSchools.seasonId, schema.seasons.id))
+    .innerJoin(schema.games, eq(schema.seasons.gameId, schema.games.id))
+    .where(and(eq(schema.seasonSchools.schoolId, schoolId), eq(schema.seasons.isActive, true)))
+    .orderBy(schema.games.displayName);
+}
+
+/**
  * The leagues (canonical divisions) a school fields per season, from its rosters, in display
  * order. Drives the allowance banner, so a season with no matches yet still shows each league.
  */

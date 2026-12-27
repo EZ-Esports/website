@@ -20,7 +20,7 @@
 - `requestRescheduleImpl` keeps the school-row `FOR UPDATE` lock, then counts the school's non-cancelled requests in the match's season whose own-roster league equals the match's. `loadMatch` now returns both roster divisions.
 - `getRescheduleAllowancesUsed(schoolId, seasonIds)` (in `app/lib/db/reschedules.ts`) returns the used `season|league` keys, counted in JS to avoid grouping on a parameterised expression. `getSchoolLeaguesBySeason` lists the leagues a school fields per season from its rosters.
 - `SchoolMatchRow.ownDivision` carries the school's own roster league; each match's `rescheduleAllowanceUsed` is looked up by season + own league. `ManagedSeasonItem.leagues` (league, label, used) replaces the single used flag, so a season with no matches still shows its banner. Fail-soft (matches) and fail-closed (banner) behaviour are unchanged.
-- UI: the banner reads `<season>: Reschedules remaining Varsity: 1 of 1 · Junior Varsity: 0 of 1`; the green/amber state is amber only when every league is used; hidden for staff. The cell says "No reschedules remaining in this league this season." The tour step text is updated.
+- UI: the banner reads `<season>: Reschedules remaining Varsity: 1 of 1 · Junior Varsity: 0 of 1`; the green/amber state is amber only when every league is used; hidden for staff (shown to them since [spec-080](spec-080-staff-reschedule-banner.md)). The cell says "No reschedules remaining in this league this season." The tour step text is updated.
 
 ## Existing data
 

@@ -52,7 +52,7 @@ interface SchoolPortalClientProps {
   /** The school's matches (read-only) and the server clock that splits them into Upcoming/Past. */
   matches: SchoolMatchItem[];
   matchesNowIso: string;
-  /** The manager's in-scope seasons (one per game), for the reschedule banner; empty for staff. */
+  /** Seasons for the reschedule banner: the manager's in-scope ones, or for staff the school's active ones. */
   managedSeasons: ManagedSeasonItem[];
   selectedGameId?: string;
   /** Season name(s) the manager is working in (matched by name); undefined for a staff admin. */
