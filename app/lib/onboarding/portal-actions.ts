@@ -30,6 +30,7 @@ import {
   getLatestRescheduleRequests,
   getRescheduledFrom,
   getRescheduleAllowancesUsed,
+  getSchoolActiveSeasons,
   getSchoolLeaguesBySeason,
 } from '@/app/lib/db/reschedules';
 import { getGameCounts, getPendingSubmissions as getPendingMatchResults, type PendingSubmissionItem } from '@/app/lib/db/match-results';
@@ -1018,37 +1019,42 @@ export async function getSchoolMatches(
 }
 
 /**
- * The editable seasons a manager works in at a school (their resolved season per managed game,
- * view-only seasons excluded since their reschedule controls are hidden), each with, per league the
- * school fields there, whether it has used that league's one reschedule (spec-072). Empty for a staff admin, who sees no banner.
- * Fails closed: if the allowance lookup fails, returns [] so no banner shows a wrong count.
+ * The seasons the portal shows a reschedule allowance for, each with, per league the school fields
+ * there, whether it has used that league's one reschedule (spec-072). For a manager: their resolved
+ * season per managed game, view-only seasons excluded since their reschedule controls are hidden.
+ * For a staff admin, who is not tied to a season: the school's active seasons, named by game.
+ * Fails closed: if a lookup fails, returns [] so no banner shows a wrong count.
  */
 export async function getSchoolManagedSeasons(schoolId: string): Promise<ManagedSeasonItem[]> {
   const { scopes } = await resolveManagerScope(schoolId);
-  if (!scopes) return [];
-  const editable = scopes.filter((s) => !s.readOnly);
-  if (editable.length === 0) return [];
 
-  const seasonIds = editable.map((s) => s.seasonId);
-  const loaded = await Promise.all([
-    getRescheduleAllowancesUsed(schoolId, seasonIds),
-    getSchoolLeaguesBySeason(schoolId, seasonIds),
-  ]).catch((error) => {
+  const load = async (): Promise<ManagedSeasonItem[]> => {
+    const seasons: { seasonId: string; seasonName: string; gameId: string; gameName?: string }[] =
+      scopes ? scopes.filter((s) => !s.readOnly) : await getSchoolActiveSeasons(schoolId);
+    if (seasons.length === 0) return [];
+
+    const seasonIds = seasons.map((s) => s.seasonId);
+    const [used, leaguesBySeason] = await Promise.all([
+      getRescheduleAllowancesUsed(schoolId, seasonIds),
+      getSchoolLeaguesBySeason(schoolId, seasonIds),
+    ]);
+    return seasons.map((s) => ({
+      id: s.seasonId,
+      name: s.seasonName,
+      gameId: s.gameId,
+      ...(s.gameName ? { gameName: s.gameName } : {}),
+      leagues: (leaguesBySeason.get(s.seasonId) ?? []).map((league) => ({
+        league,
+        label: divisionLabel(league),
+        used: used.has(allowanceKey(s.seasonId, league)),
+      })),
+    }));
+  };
+
+  return load().catch((error) => {
     console.error('Failed to load reschedule allowances', error);
-    return null;
+    return [];
   });
-  if (!loaded) return [];
-  const [used, leaguesBySeason] = loaded;
-  return editable.map((s) => ({
-    id: s.seasonId,
-    name: s.seasonName,
-    gameId: s.gameId,
-    leagues: (leaguesBySeason.get(s.seasonId) ?? []).map((league) => ({
-      league,
-      label: divisionLabel(league),
-      used: used.has(allowanceKey(s.seasonId, league)),
-    })),
-  }));
 }
 
 /**

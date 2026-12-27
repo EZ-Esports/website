@@ -163,12 +163,14 @@ function MatchTable({
   );
 }
 
-/** A callout per season showing how many reschedules this school has left, one allowance per league. */
+/**
+ * A callout per season showing how many reschedules this school has left, one allowance per league.
+ * A staff admin reads the school's count too, worded so it is not mistaken for a limit on them.
+ */
 function RescheduleAllowanceNotice({ seasons }: { seasons: ManagedSeasonItem[] }) {
-  // Staff are exempt from the allowance (spec-055), so the school's count is not theirs to read.
   const { isStaff } = useStaffActing();
   const shown = seasons.filter((season) => season.leagues.length > 0);
-  if (isStaff || shown.length === 0) return null;
+  if (shown.length === 0) return null;
   return (
     <div className="space-y-2">
       {shown.map((season) => {
@@ -184,10 +186,14 @@ function RescheduleAllowanceNotice({ seasons }: { seasons: ManagedSeasonItem[] }
             }`}
           >
             <span className="font-semibold">
-              {season.name}: Reschedules remaining{' '}
+              {isStaff && season.gameName ? `${season.gameName} ` : ''}
+              {season.name}: {isStaff ? "School's reschedules remaining" : 'Reschedules remaining'}{' '}
               {season.leagues.map((l) => `${l.label}: ${l.used ? '0' : '1'} of 1`).join(' · ')}
             </span>
-            <span className="text-xs opacity-80">Each league (Varsity, JV) gets one reschedule per season.</span>
+            <span className="text-xs opacity-80">
+              Each league (Varsity, JV) gets one reschedule per season.
+              {isStaff && ' Staff are exempt from this limit.'}
+            </span>
           </div>
         );
       })}

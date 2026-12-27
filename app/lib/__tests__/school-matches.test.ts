@@ -175,6 +175,7 @@ const mocks = vi.hoisted(() => ({
   getRescheduledFrom: vi.fn(),
   getRescheduleAllowancesUsed: vi.fn(),
   getSchoolLeaguesBySeason: vi.fn(),
+  getSchoolActiveSeasons: vi.fn(),
   getGameCounts: vi.fn(),
   getPendingSubmissions: vi.fn(),
 }));
@@ -196,6 +197,7 @@ vi.mock('@/app/lib/db/reschedules', () => ({
   getRescheduledFrom: mocks.getRescheduledFrom,
   getRescheduleAllowancesUsed: mocks.getRescheduleAllowancesUsed,
   getSchoolLeaguesBySeason: mocks.getSchoolLeaguesBySeason,
+  getSchoolActiveSeasons: mocks.getSchoolActiveSeasons,
 }));
 vi.mock('@/app/lib/db/match-results', () => ({
   getGameCounts: mocks.getGameCounts,
@@ -407,9 +409,36 @@ describe('getSchoolManagedSeasons', () => {
     expect(mocks.getRescheduleAllowancesUsed).not.toHaveBeenCalled();
   });
 
-  it('returns nothing for a staff admin, who has no banner', async () => {
+  it("gives a staff admin the school's counts for its active seasons, named by game", async () => {
     mocks.getAuthorizedGameScopes.mockResolvedValue(null);
+    mocks.getSchoolActiveSeasons.mockResolvedValue([
+      { seasonId: 'season-1', seasonName: '2026-27', gameId: 'game-1', gameName: 'League of Legends' },
+      { seasonId: 'season-2', seasonName: '2026-27', gameId: 'game-2', gameName: 'Valorant' },
+    ]);
+    mocks.getRescheduleAllowancesUsed.mockResolvedValue(new Set(['season-2|JV']));
+
+    expect(await load('stuy')).toEqual([
+      { id: 'season-1', name: '2026-27', gameId: 'game-1', gameName: 'League of Legends', leagues: [LV(false), LJ(false)] },
+      { id: 'season-2', name: '2026-27', gameId: 'game-2', gameName: 'Valorant', leagues: [LV(false), LJ(true)] },
+    ]);
+    expect(mocks.getSchoolActiveSeasons).toHaveBeenCalledWith('stuy');
+    expect(mocks.getRescheduleAllowancesUsed).toHaveBeenCalledWith('stuy', ['season-1', 'season-2']);
+  });
+
+  it('returns nothing for a staff admin when the school is in no active season', async () => {
+    mocks.getAuthorizedGameScopes.mockResolvedValue(null);
+    mocks.getSchoolActiveSeasons.mockResolvedValue([]);
     expect(await load('stuy')).toEqual([]);
+    expect(mocks.getRescheduleAllowancesUsed).not.toHaveBeenCalled();
+  });
+
+  it("hides a staff admin's banner when the season lookup fails", async () => {
+    mocks.getAuthorizedGameScopes.mockResolvedValue(null);
+    mocks.getSchoolActiveSeasons.mockRejectedValue(new Error('down'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await load('stuy')).toEqual([]);
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 
   it('hides the banner (returns nothing) when the allowance lookup fails, rather than showing an unverified count', async () => {
