@@ -13,10 +13,10 @@ afterEach(() => {
   route.pathname = '/';
 });
 
-const supportTab = () => screen.getByRole('link', { name: 'Support EZE' });
+const supportTab = () => screen.getByRole('link', { name: 'Support Us' });
 
 describe('Navigation', () => {
-  it('has two menus and direct Support EZE and Contact links', () => {
+  it('has two menus and direct Support Us and Contact links', () => {
     render(<Navigation />);
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Competition', 'About']);
     expect(supportTab()).toHaveAttribute('href', '/sponsors');
@@ -57,7 +57,7 @@ describe('Navigation', () => {
     expect(screen.getByRole('button', { name: 'About' }).className).toContain('bg-accent/10');
   });
 
-  it('marks Support EZE as current only on /sponsors', () => {
+  it('marks Support Us as current only on /sponsors', () => {
     const { rerender } = render(<Navigation />);
     expect(supportTab()).not.toHaveAttribute('aria-current');
 
@@ -98,7 +98,7 @@ describe('Navigation', () => {
     expect(supportTab()).not.toHaveAttribute('aria-current');
   });
 
-  it('calls onNavigate when the Support EZE link is pressed, so the mobile drawer closes', async () => {
+  it('calls onNavigate when the Support Us link is pressed, so the mobile drawer closes', async () => {
     const onNavigate = vi.fn();
     render(<Navigation onNavigate={onNavigate} />);
     await userEvent.click(supportTab());

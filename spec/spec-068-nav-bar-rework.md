@@ -12,7 +12,7 @@
 - The **Get Involved** menu is removed. Its "Apply to Play" item is covered by the CTA.
 - The CTA reads **Apply to Play** (was "Submit Interest") and still links to `ROUTES.apply`.
 - **Careers** is the last item of the **About** menu, which now also highlights on careers subpages. The `/careers` browser title is "Careers | EZ Esports" (was "Careers & Get Involved").
-- **Sponsorship Tiers** is now **Support EZE**, a top-level direct link to `ROUTES.sponsors`. It is current on `/sponsors` and closes the mobile drawer when pressed.
+- **Sponsorship Tiers** is now **Support EZE**, a top-level direct link to `ROUTES.sponsors`. It is current on `/sponsors` and closes the mobile drawer when pressed. The tab was later relabelled "Support Us" (commit a2876e8).
 
 ## Styling
 

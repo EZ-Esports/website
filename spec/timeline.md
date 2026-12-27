@@ -226,3 +226,4 @@ No commits 1–10 Aug.
 - 21 Dec 2026 (PR #378): `www.ezesports.org` was added to the Vercel project as a redirect after its certificate expired, see [incidents](incidents.md) #30.
 - 22 Dec 2026 (PR #379): the homepage header loads transparent again; the cached page had been rendered with the pathname `/index`, see [incidents](incidents.md) #31.
 - 22 Dec 2026 (PR #380): `AGENTS.md` keeps the Next.js upgrade reminder block that `next dev` writes, with a rule outside it to ask the user before acting on a reminder.
+- 27 Dec 2026 ([spec-068](spec-068-nav-bar-rework.md), PR #381): the sponsors nav tab is labelled "Support Us". Commit a2876e8 renamed the "Support EZE" tab directly on main; the Navigation tests and spec now match.
