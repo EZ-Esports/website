@@ -1,0 +1,150 @@
+/* The hub's stage, with the school's logo on the slab. */
+.banner {
+  --slab: #fff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #1a1a1d;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 44px), calc(100% - 24px) 100%, 0 100%);
+}
+
+.bannerInitial {
+  --slab: var(--accent);
+}
+
+.crest {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  height: 132px;
+  place-items: center;
+  padding-right: 40px;
+}
+
+/* Skewed, not clipped: the seam keeps the same angle however tall the banner grows. */
+.crest::before {
+  content: '';
+  position: absolute;
+  inset: 0 56px 0 -80px;
+  z-index: -1;
+  background: var(--slab);
+  box-shadow: 8px 0 0 #1a1a1d, 20px 0 0 var(--red);
+  transform: skewX(var(--lean));
+}
+
+/* The slab is the plate, so the mark brings none of its own. */
+.crestMark {
+  --h: 104px;
+  width: 58%;
+  margin: 0;
+}
+
+.crestMark::before {
+  display: none;
+}
+
+/* Not 100%: the grid row is auto, so a percentage would fall back to the image's own proportions. */
+.crestMark img {
+  width: 100%;
+  height: var(--h);
+}
+
+.bannerInitial .crestMark {
+  font-size: 5.5rem;
+}
+
+.bannerInitial .crestMark > span {
+  translate: none;
+}
+
+.bannerBody h1 {
+  line-height: 1.04;
+}
+
+.bannerBody {
+  padding: 24px 20px 28px;
+}
+
+@media (min-width: 640px) {
+  .banner {
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    min-height: 260px;
+  }
+
+  .crest {
+    height: auto;
+    padding-right: 60px;
+  }
+
+  .crest::before {
+    inset: 0 34px 0 -200px;
+    box-shadow: 10px 0 0 #1a1a1d, 28px 0 0 var(--red);
+  }
+
+  .crestMark {
+    --h: 180px;
+    width: 72%;
+  }
+
+  .bannerInitial .crestMark {
+    font-size: 9.5rem;
+  }
+
+  .bannerBody {
+    align-self: center;
+    padding: 32px 40px 36px 72px;
+  }
+}
+
+/* ---- Roster sheet ---- */
+.player {
+  position: relative;
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+
+.ign {
+  font-size: 1.35rem;
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.captain .ign {
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.captainTag {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  margin-right: 14px;
+  padding: 7px 20px;
+  font-weight: 800;
+  color: var(--on-accent);
+}
+
+.captainTag::before {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  z-index: -1;
+  background: var(--accent);
+  box-shadow: 4px 0 0 var(--surface), 10px 0 0 var(--red);
+  transform: skewX(var(--lean));
+}
+
+.substitutes .player {
+  min-height: 60px;
+}
+
+.substitutes .ign {
+  font-size: 1.1rem;
+  color: var(--foreground-secondary);
+}

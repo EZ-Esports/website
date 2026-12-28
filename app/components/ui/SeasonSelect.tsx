@@ -1,10 +1,8 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { carriedQuery } from '@/app/lib/season-routes';
-import { useTransition } from 'react';
 import { Select, SelectValue, Button, Popover, ListBox, ListBoxItem, Label } from 'react-aria-components';
 import { FiCheck, FiChevronDown } from 'react-icons/fi';
+import { useSeasonNavigation } from './useSeasonNavigation';
 
 export interface SeasonOption {
   name: string;
@@ -20,13 +18,7 @@ interface SeasonSelectProps {
 
 /** Season dropdown that navigates to each season's page, keeping the in-page filters. */
 export default function SeasonSelect({ seasons, selected }: SeasonSelectProps) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-
-  const navigate = (name: string) => {
-    const href = seasons.find((s) => s.name === name)?.href;
-    if (href) startTransition(() => router.push(`${href}${carriedQuery(window.location.search)}`));
-  };
+  const { navigate, isPending } = useSeasonNavigation(seasons);
 
   return (
     <Select

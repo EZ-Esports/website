@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { GAMES, GAME_SLUGS, getGameDivisionRoute, getGameSubRoute } from '@/app/lib/constants';
+import { GAMES, GAME_SLUGS, getGameDivisionRoute, getGameSubRoute, usesBroadcast } from '@/app/lib/constants';
 import { archivePath } from '@/app/lib/season-routes';
 import type { GameSlug } from '@/app/types';
 import Section from '@/app/components/ui/Section';
@@ -22,6 +22,7 @@ import { cx } from '@/app/lib/cx';
 import { planGameHubLayout, type GameHubTileId } from '@/app/lib/game-hub-layout';
 import FormGuide from '@/app/components/ui/FormGuide';
 import { OUTCOMES_PENDING_NOTICE } from '@/app/lib/season-outcomes';
+import { renderSeasonHub } from './_hub/SeasonHub';
 
 
 const HUB_DESCRIPTIONS: Record<GameSlug, string> = {
@@ -106,6 +107,9 @@ interface GameHubViewProps {
 // Bad slugs are already 404'd by app/(marketing)/[game]/layout.tsx.
 export default async function GameHubView({ params, division }: GameHubViewProps) {
   const { game } = await params;
+  // The broadcast design (spec-081). The other games share the hub below.
+  if (usesBroadcast(game)) return renderSeasonHub(game as GameSlug, division);
+
   const gameConfig = GAMES[game as GameSlug];
   const slug = game as GameSlug;
   const isTournament = gameConfig.competitionModel === 'tournament';

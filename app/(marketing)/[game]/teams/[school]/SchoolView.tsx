@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { GAMES, GAME_SLUGS } from '@/app/lib/constants';
+import { GAMES, GAME_SLUGS, usesBroadcast } from '@/app/lib/constants';
 import type { GameSlug } from '@/app/types';
 import Section from '@/app/components/ui/Section';
 import { slugify } from '@/app/lib/text-utils';
@@ -11,6 +11,7 @@ import { resolveSelectedSeason } from '@/app/lib/db/match-page';
 import { rethrowUnlessBuild } from '@/app/lib/build-phase';
 import { decodeSegment, seasonPath } from '@/app/lib/season-routes';
 import { SCHOOL_MISSING_TAG, schoolTag, seasonListTag, seasonTag, tagPage } from '@/app/lib/season-tags';
+import SchoolPage from './_broadcast/SchoolPage';
 import SchoolSnapshotsClient from './SchoolSnapshotsClient';
 
 async function findSchool(param: string) {
@@ -83,6 +84,26 @@ export async function renderSchool(game: string, schoolParam: string, seasonPara
   // Seasons whose outcomes are hidden: their team records read 0-0 (display only).
   const hidden = seasons.some((s) => s.id === shown?.seasonId && !s.outcomesPublic);
 
+  const seasonLinks = schoolData.seasons.map((s) => ({
+    name: s.seasonName,
+    isCurrent: s.seasonId === current?.id,
+    isSelected: s.seasonId === shown?.seasonId,
+    href: seasonPath(game, 'teams', s.seasonId === current?.id ? null : s.seasonName, schoolParam),
+  }));
+
+  if (usesBroadcast(game)) {
+    return (
+      <SchoolPage
+        game={game as GameSlug}
+        school={schoolData}
+        snapshot={shown}
+        seasonLinks={seasonLinks}
+        pathSeason={pathSeason}
+        outcomesHidden={hidden}
+      />
+    );
+  }
+
   return (
     <main>
       <Section className="pt-20 md:pt-24">
@@ -100,12 +121,7 @@ export async function renderSchool(game: string, schoolParam: string, seasonPara
         <SchoolSnapshotsClient
           school={schoolData}
           snapshot={shown}
-          seasonLinks={schoolData.seasons.map((s) => ({
-            name: s.seasonName,
-            isCurrent: s.seasonId === current?.id,
-            isSelected: s.seasonId === shown?.seasonId,
-            href: seasonPath(game, 'teams', s.seasonId === current?.id ? null : s.seasonName, schoolParam),
-          }))}
+          seasonLinks={seasonLinks}
           gameDisplayName={gameConfig.displayName}
           outcomesHidden={hidden}
         />

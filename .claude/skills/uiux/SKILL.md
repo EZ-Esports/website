@@ -230,4 +230,39 @@ row is one line of facts and one obvious action, and destructive or rare actions
 one step away instead of permanently on screen. Counts are never derived from a partly
 loaded list, so a badge cannot lie.
 
+### Case study 5: the VALORANT hub, from bento cards to a broadcast (2026-12)
+
+**What it was:** the shared game hub. A title with a coloured rule, a green pill for the season, then
+a grid of rounded bordered cards: next match in a tinted box, a table with medal emoji, last result,
+recent results. The owner's word for it was "AI-generated".
+
+**Why it was bad, from first principles:**
+
+- *Rule 3 (one hierarchy):* every fact had the same card, the same border and the same tiny uppercase
+  label, so nothing said what the page was about.
+- *Rule 2 (genre):* esports event pages open on the next match at full size. Ours described it in a
+  sentence inside a box.
+- *Rule 6 (boxes):* card chrome was standing in for layout.
+
+**What we did ([spec-081](../../../spec/spec-081-valorant-hub-redesign.md)):** took the structure of
+valorantesports.com (lockup, stage, strip, rankings, invitation) and none of its assets, and drew
+everything from one idea we already owned, the slash in the EZ mark.
+
+**Reusable lessons:**
+
+- *Borrow the skeleton, supply your own motif.* One motif at one angle ties a page together better
+  than one repeated component does.
+- *Let size carry the hierarchy.* A 168px number needs no label style, badge or tint to be noticed.
+- *Give each block its own shape and density.* The stage, strip, board and invitation cannot be
+  mistaken for one another, which a uniform grid guarantees they will be.
+- *Test logos on the real background.* Our sample crests had white outlines, so nobody saw that real dark
+  wordmarks vanish on graphite. Seed the shapes the data really has.
+- *One loud page, several working pages.* The schedule, standings, teams and archive share the hub's
+  motif through a compact masthead only. Repeating the whole stage on each would have pushed their
+  content below the fold.
+- *Rank the tool below the content.* A month grid that is mostly empty is a way to find a date, not
+  the schedule. It became a small finder beside the list.
+- *Design the empty states as the same page.* Latest result, unpublished and no season all keep the
+  stage, so the page never collapses into a notice.
+
 <!-- Add new case studies above this line as we ship more redesigns. -->

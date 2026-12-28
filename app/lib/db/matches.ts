@@ -501,18 +501,27 @@ interface ArchiveChampionRow {
   division: string;
   schoolName: string;
   playerName: string | null;
+  schoolSlug?: string;
+  schoolLogoUrl?: string | null;
 }
 
-export function pickChampionsBySeason(
-  champions: ArchiveChampionRow[]
-): Map<string, { champion: string; championSchool: string }> {
-  const bySeason = new Map<string, { champion: string; championSchool: string }>();
+interface ArchiveChampion {
+  champion: string;
+  championSchool: string;
+  championSlug?: string;
+  championLogoUrl?: string | null;
+}
+
+export function pickChampionsBySeason(champions: ArchiveChampionRow[]): Map<string, ArchiveChampion> {
+  const bySeason = new Map<string, ArchiveChampion>();
   for (const division of ['Varsity', 'All', 'JV']) {
     for (const champ of champions) {
       if (champ.division === division && !bySeason.has(champ.seasonId)) {
         bySeason.set(champ.seasonId, {
           champion: champ.playerName ?? champ.schoolName,
           championSchool: champ.schoolName,
+          championSlug: champ.schoolSlug,
+          championLogoUrl: champ.schoolLogoUrl,
         });
       }
     }
@@ -540,6 +549,8 @@ export async function getArchiveSeasons<T extends { id: string; outcomesPublic: 
         seasonId: schema.seasonStandings.seasonId,
         division: schema.seasonStandings.division,
         schoolName: schema.schools.name,
+        schoolSlug: schema.schools.slug,
+        schoolLogoUrl: schema.schools.logoUrl,
         playerName: schema.seasonStandings.playerName,
       })
       .from(schema.seasonStandings)
@@ -560,6 +571,8 @@ export async function getArchiveSeasons<T extends { id: string; outcomesPublic: 
       matchCount: s.outcomesPublic ? (countBySeason.get(s.id) ?? 0) : 0,
       champion: c?.champion ?? null,
       championSchool: c?.championSchool ?? null,
+      championSlug: c?.championSlug ?? null,
+      championLogoUrl: c?.championLogoUrl ?? null,
     };
   });
 }
@@ -582,7 +595,13 @@ export function buildHubMatchQuery(opts: {
       homeScore: schema.matches.homeScore,
       awayScore: schema.matches.awayScore,
       homeTeam: homeSchool.name,
+      homeSlug: homeSchool.slug,
+      homeLogoUrl: homeSchool.logoUrl,
+      homeSquad: hubDivisionSql(homeRoster.division),
       awayTeam: awaySchool.name,
+      awaySlug: awaySchool.slug,
+      awayLogoUrl: awaySchool.logoUrl,
+      awaySquad: hubDivisionSql(awayRoster.division),
     })
     .from(schema.matches)
     .innerJoin(homeRoster, eq(schema.matches.homeRosterId, homeRoster.id))
@@ -706,6 +725,33 @@ export interface GameHubData {
   division: HubDivision;
 }
 
+/**
+ * A division's top teams with their recent form. Form is left empty when the season is hidden, when
+ * the table is an official snapshot (its records may not come from the matches here), and when the
+ * season is combined.
+ */
+export async function withForm(
+  seasonId: string,
+  division: HubDivision,
+  summary: Awaited<ReturnType<typeof getGameSeasonSummary>>
+): Promise<GameHubData['topTeams']> {
+  const shownTeams = summary.topTeamsByDivision[division];
+  const formRows =
+    !summary.outcomesPublic ||
+    summary.standingsSource[division] === 'snapshot' ||
+    summary.standingsFormat === 'combined' ||
+    shownTeams.length === 0
+      ? []
+      : await buildFormGuideQuery({
+          seasonId,
+          division,
+          schools: shownTeams.map((entry) => entry.team),
+          perSchool: FORM_LENGTH,
+        });
+  const formGuides = buildFormGuide(formRows, FORM_LENGTH);
+  return shownTeams.map((entry) => ({ ...entry, form: formGuides.get(entry.team) ?? [] }));
+}
+
 export async function getGameHubData(
   gameSlug: string,
   division: HubDivision
@@ -765,26 +811,7 @@ export async function getGameHubData(
       standingsFormat = summary.standingsFormat;
       standingsReconstructed = summary.standingsReconstructed;
       outcomesPublic = summary.outcomesPublic;
-      const shownTeams = summary.topTeamsByDivision[division];
-
-      const formRows =
-        !outcomesPublic ||
-        summary.standingsSource[division] === 'snapshot' ||
-        summary.standingsFormat === 'combined' ||
-        shownTeams.length === 0
-          ? []
-          : await buildFormGuideQuery({
-              seasonId: activeSeason.id,
-              division,
-              schools: shownTeams.map((entry) => entry.team),
-              perSchool: FORM_LENGTH,
-            });
-      const formGuides = buildFormGuide(formRows, FORM_LENGTH);
-
-      topTeams = shownTeams.map((entry) => ({
-        ...entry,
-        form: formGuides.get(entry.team) ?? [],
-      }));
+      topTeams = await withForm(activeSeason.id, division, summary);
 
       // An unpublished season's next fixture is hidden along with the rest of its schedule.
       if (outcomesPublic && scheduledRows[0]) {

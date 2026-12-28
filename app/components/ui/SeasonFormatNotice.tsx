@@ -7,6 +7,18 @@ interface SeasonFormatNoticeProps {
   className?: string;
 }
 
+/** The explanation alone, for pages that do not use the card. */
+export function SeasonFormatText() {
+  return (
+    <>
+      Varsity and JV squads competed in a{' '}
+      <span className="text-foreground font-black">single table</span> this season, so a school
+      that entered two squads appears once for each. Varsity and JV name the squad a school
+      entered, not a separate division.
+    </>
+  );
+}
+
 /**
  * Shown above (or below) a `combined` season's standings, where the table lists
  * a school once per squad and the Varsity/JV switch is gone.
@@ -47,10 +59,7 @@ export default function SeasonFormatNotice({ className = 'mb-8' }: SeasonFormatN
         </Badge>
       </div>
       <p className="text-xs text-foreground-secondary font-semibold leading-relaxed">
-        Varsity and JV squads competed in a{' '}
-        <span className="text-foreground font-black">single table</span> this season, so a school
-        that entered two squads appears once for each. Varsity and JV name the squad a school
-        entered, not a separate division.
+        <SeasonFormatText />
       </p>
     </Card>
   );

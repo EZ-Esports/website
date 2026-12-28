@@ -1,3 +1,6 @@
+import type { GameSlug } from '@/app/types';
+import { GAME_SLUGS, ROUTES } from './constants';
+
 /**
  * One URL per season. The bare path is the game's current season; any other season has its own
  * path under `seasons/`. A school slug only ever comes after `teams/`, so it cannot collide with
@@ -31,6 +34,10 @@ export function isSeasonViewPath(pathname: string, game: string, view: SeasonVie
 }
 
 export const archivePath = (game: string): string => `/archives/${game}`;
+
+/** The game whose archive `pathname` shows. `/archives` shows the first game's. */
+export const getArchiveGame = (pathname: string): GameSlug | null =>
+  pathname === ROUTES.archives ? GAME_SLUGS[0] : (GAME_SLUGS.find((slug) => pathname === archivePath(slug)) ?? null);
 
 /** Old query parameters that are now part of the path. A redirected link still carries them. */
 export const LEGACY_PARAMS = ['season', 'tournament', 'game'];

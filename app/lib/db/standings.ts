@@ -373,8 +373,8 @@ export async function getGameSeasonSummary(seasonId: string) {
 
   // Hidden outcomes list every team alphabetically, not a "top five": which
   // five survive a cut would itself reveal the ranking.
-  const topFive = (rows: typeof varsityTeams) =>
-    (outcomesPublic ? rows.slice(0, 5) : rows).map((r, i) => ({
+  const allTeams = (rows: typeof varsityTeams) =>
+    rows.map((r, i) => ({
       rank: outcomesPublic ? (r.rank ?? i + 1) : null,
       team: r.schoolName,
       schoolSlug: r.schoolSlug ?? slugify(r.schoolName),
@@ -384,20 +384,24 @@ export async function getGameSeasonSummary(seasonId: string) {
       losses: outcomesPublic ? (r.losses ?? 0) : null,
       winPct: outcomesPublic ? (r.winPct ?? 0) : null,
     }));
+  const teamsByDivision = { Varsity: allTeams(varsityTeams), JV: allTeams(jvTeams) };
+  const topFive = (teams: ReturnType<typeof allTeams>) => (outcomesPublic ? teams.slice(0, 5) : teams);
 
   return {
     standingsFormat,
     outcomesPublic,
     standingsReconstructed: outcomesPublic && isDerivedStandings(snapshot),
-    topTeams: topFive(varsityTeams),
+    topTeams: topFive(teamsByDivision.Varsity),
     standingsSource: {
       Varsity: hasSnapshot('Varsity') ? ('snapshot' as const) : ('computed' as const),
       JV: hasSnapshot('JV') ? ('snapshot' as const) : ('computed' as const),
     },
     topTeamsByDivision: {
-      Varsity: topFive(varsityTeams),
-      JV: topFive(jvTeams),
+      Varsity: topFive(teamsByDivision.Varsity),
+      JV: topFive(teamsByDivision.JV),
     },
+    /** Every team, in the same order and shape as the top five. */
+    teamsByDivision,
   };
 }
 

@@ -86,6 +86,8 @@ export interface GameConfig {
    * - 'tournament': Tournament-style competition with bracket progression, stages, and player matches (TETR.IO, TFT).
    */
   competitionModel: 'team' | 'tournament';
+  /** Turns on the broadcast design (spec-081) for every competition page of this game. */
+  broadcast?: boolean;
 }
 
 export type NavigationState = 'league' | 'game';

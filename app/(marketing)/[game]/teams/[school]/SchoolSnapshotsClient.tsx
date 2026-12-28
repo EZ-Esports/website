@@ -2,28 +2,7 @@ import Link from 'next/link';
 import Card from '@/app/components/ui/Card';
 import Badge from '@/app/components/ui/Badge';
 import Button from '@/app/components/ui/Button';
-
-export interface PlayerItem {
-  name: string;
-  role: string;
-  bio: string;
-  isCaptain?: boolean;
-}
-
-export interface RosterItem {
-  id: string;
-  name: string;
-  division: string;
-  record: string;
-  players: PlayerItem[];
-}
-
-export interface SeasonTeamSnapshot {
-  seasonId: string;
-  seasonName: string;
-  isSeasonActive?: boolean;
-  rosters: RosterItem[];
-}
+import { sortRostersByDivision, type SeasonTeamSnapshot } from '@/app/lib/teams-filter';
 
 export interface SchoolDetailData {
   schoolId: string;
@@ -50,17 +29,6 @@ interface SchoolSnapshotsClientProps {
   gameDisplayName: string;
   /** The shown season's outcomes are hidden; its records read "0-0" instead of the redacted "Unpublished". */
   outcomesHidden: boolean;
-}
-
-/** Division sort helper: Varsity on top (1), Junior Varsity on bottom (100) */
-export function sortRostersByDivision<T extends { name: string }>(rosters: T[]): T[] {
-  const getRank = (name: string) => {
-    const lower = name.toLowerCase().trim();
-    if (lower === 'varsity' || (lower.includes('varsity') && !lower.includes('junior'))) return 1;
-    if (lower === 'jv' || lower.includes('junior varsity') || lower.includes('junior')) return 100;
-    return 50;
-  };
-  return [...rosters].sort((a, b) => getRank(a.name) - getRank(b.name));
 }
 
 export default function SchoolSnapshotsClient({

@@ -1,11 +1,13 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { GAMES, GAME_SLUGS } from '@/app/lib/constants';
+import { GAMES, GAME_SLUGS, usesBroadcast } from '@/app/lib/constants';
 import type { GameSlug } from '@/app/types';
 import Section from '@/app/components/ui/Section';
 import { SectionHeader } from '@/app/components/ui/SectionHeader';
 import { Table, Th, Td, Tr } from '@/app/components/ui/Table';
-import { getSeasonDivisions, getSeasonStandingsFor } from '@/app/lib/db/queries';
+import BroadcastPage from '@/app/components/broadcast/BroadcastPage';
+import { buildSeasonSchoolsQuery, getSeasonDivisions, getSeasonStandingsFor } from '@/app/lib/db/queries';
 import {
   COMBINED_DIVISION,
   isDerivedStandings,
@@ -16,12 +18,14 @@ import {
   type StandingsFormat,
 } from '@/app/lib/db/match-page';
 import SeasonSelect from '@/app/components/ui/SeasonSelect';
-import SeasonFormatNotice from '@/app/components/ui/SeasonFormatNotice';
+import SeasonFormatNotice, { SeasonFormatText } from '@/app/components/ui/SeasonFormatNotice';
 import { OUTCOMES_PENDING_NOTICE } from '@/app/lib/season-outcomes';
 import { decodeSegment, seasonPath } from '@/app/lib/season-routes';
 import { loadSeason } from '../season-context';
 import { seasonMetadata } from '../season-metadata';
 import StandingsDivisions from './StandingsDivisions';
+import StandingsBrowser from './_broadcast/StandingsBrowser';
+import StandingsTable from './_broadcast/StandingsTable';
 
 export function standingsMetadata(game: string, seasonParam?: string) {
   return seasonMetadata(game, 'standings', seasonParam, (name, season) => ({
@@ -251,6 +255,20 @@ function PlayerStandingsTable({
   );
 }
 
+/*
+ * Where a public table's numbers come from, if that is worth saying.
+ *
+ * Derived rows live in `season_standings` and so come back as `source: 'snapshot'`, which is why
+ * the first sentence *replaces* the archive one rather than joining it. "Imported from the league
+ * archive" is a false claim about a table this pipeline tallied from match rows itself, and the
+ * difference is exactly what a reader needs to weigh the numbers.
+ */
+function standingsSource(result: SeasonStandingsResult | undefined): string | null {
+  if (!result?.outcomesPublic) return null;
+  if (isDerivedStandings(result.rows)) return 'Reconstructed from match results';
+  return result.source === 'snapshot' ? 'Final standings imported from the league archive.' : null;
+}
+
 /** One division's table with the caption saying where its numbers come from. */
 function DivisionTable({
   result,
@@ -267,14 +285,7 @@ function DivisionTable({
   // competitions (no JV split) where player-level results/points are recorded.
   // A single playerName on a team snapshot row will not flip team seasons.
   const isIndividual = isIndividualGame && rows.some((row) => row.playerName !== null || row.points !== null);
-  /*
-   * Derived rows live in `season_standings` and so come back as
-   * `source: 'snapshot'`, which is why the caption below *replaces* the archive
-   * sentence rather than joining it. "Imported from the league archive" is a
-   * false claim about a table this pipeline tallied from match rows itself, and
-   * the difference is exactly what a reader needs to weigh the numbers.
-   */
-  const isReconstructedTable = outcomesPublic && isDerivedStandings(rows);
+  const source = standingsSource(result);
 
   return (
     <>
@@ -295,17 +306,7 @@ function DivisionTable({
         )}
       </div>
 
-      {isReconstructedTable ? (
-        <p className="mt-4 text-xs text-foreground-muted font-semibold">
-          Reconstructed from match results
-        </p>
-      ) : (
-        outcomesPublic && result?.source === 'snapshot' && (
-          <p className="mt-4 text-xs text-foreground-muted font-semibold">
-            Final standings imported from the league archive.
-          </p>
-        )
-      )}
+      {source && <p className="mt-4 text-xs text-foreground-muted font-semibold">{source}</p>}
     </>
   );
 }
@@ -348,6 +349,42 @@ export async function renderStandings(game: string, seasonParam?: string) {
   const defaultDivision = divisions.includes('Varsity') ? 'Varsity' : divisions[0];
   const isArchived = Boolean(season && !season.isActive);
   const schoolHref = (slug: string) => seasonPath(game, 'teams', pathSeason, slug);
+
+  if (usesBroadcast(game)) {
+    const schools = season ? await buildSeasonSchoolsQuery(season.id) : [];
+    const logos = new Map(schools.map((s) => [s.name, s.logoUrl]));
+    const panel = (d: string) => {
+      const result = results[d];
+      if (!result || result.rows.length === 0) {
+        return <p className="max-w-xl text-xl font-bold leading-snug sm:text-2xl">No standings recorded for this season and division yet.</p>;
+      }
+      const source = standingsSource(result);
+      return (
+        <>
+          <StandingsTable result={result} caption={`${divisionTabLabel(d)} standings, ${season?.name}`} logos={logos} schoolHref={schoolHref} />
+          {source && <p className="mt-5 text-sm text-foreground-muted">{source}</p>}
+        </>
+      );
+    };
+    return (
+      <BroadcastPage oneLineMasthead={divisions.length < 2}>
+        <StandingsBrowser
+          key={season?.id}
+          game={game as GameSlug}
+          tabs={divisions.map((d) => ({ label: divisionTabLabel(d), value: d }))}
+          defaultDivision={defaultDivision}
+          panels={Object.fromEntries(divisions.map((d) => [d, <Fragment key={d}>{panel(d)}</Fragment>]))}
+          seasons={options}
+          season={season?.name ?? null}
+        >
+          {standingsFormat === 'combined' && (
+            <p className="mt-6 max-w-2xl leading-relaxed text-foreground-secondary sm:mt-12"><SeasonFormatText /></p>
+          )}
+          {!outcomesPublic && <p role="note" className="mt-6 text-lg font-bold sm:mt-8">{OUTCOMES_PENDING_NOTICE}</p>}
+        </StandingsBrowser>
+      </BroadcastPage>
+    );
+  }
 
   return (
     <main style={{ '--game-accent': gameConfig.accent.color } as React.CSSProperties}>

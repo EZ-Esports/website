@@ -8,38 +8,15 @@ import Button from '@/app/components/ui/Button';
 import { slugify } from '@/app/lib/text-utils';
 import { seasonPath } from '@/app/lib/season-routes';
 import { pickOption, useUrlFilters } from '@/app/components/ui/useUrlFilters';
-import { sortRostersByDivision } from './[school]/SchoolSnapshotsClient';
-
-export interface PlayerItem {
-  name: string;
-  role: string;
-  bio: string;
-  isCaptain?: boolean;
-}
-
-export interface RosterItem {
-  id: string;
-  name: string;
-  division: string;
-  record: string;
-  players: PlayerItem[];
-}
-
-export interface SeasonTeamSnapshot {
-  seasonId: string;
-  seasonName: string;
-  isSeasonActive?: boolean;
-  rosters: RosterItem[];
-}
-
-export interface SchoolGroup {
-  schoolId: string;
-  schoolName: string;
-  schoolSlug?: string;
-  logoUrl?: string | null;
-  websiteUrl?: string | null;
-  seasons: SeasonTeamSnapshot[];
-}
+import {
+  countPlayers,
+  filterSchoolGroups,
+  playerRoles,
+  rosterNames,
+  sortRostersByDivision,
+  type RosterItem,
+  type SchoolGroup,
+} from '@/app/lib/teams-filter';
 
 // Backwards compatibility alias for PR 68
 export interface TeamRosterGroup {
@@ -85,34 +62,8 @@ export default function TeamsFilterClient({
   // Search and filters live in the address (`?division=JV`); the season is the page itself.
   const { filters, setFilters, urlSync } = useUrlFilters({ q: '', division: 'all', role: 'all', captains: '' });
 
-  // Extract unique divisions from the data, sorted: Varsity on top, JV on bottom
-  const availableDivisions = useMemo(() => {
-    const set = new Set<string>();
-    normalizedSchoolGroups.forEach((school) => {
-      school.seasons.forEach((season) => {
-        season.rosters.forEach((roster) => {
-          if (roster.name) set.add(roster.name);
-        });
-      });
-    });
-    const items = Array.from(set).map((name) => ({ name }));
-    return sortRostersByDivision(items).map((item) => item.name);
-  }, [normalizedSchoolGroups]);
-
-  // Extract unique roles from the data
-  const availableRoles = useMemo(() => {
-    const set = new Set<string>();
-    normalizedSchoolGroups.forEach((school) => {
-      school.seasons.forEach((season) => {
-        season.rosters.forEach((roster) => {
-          roster.players.forEach((player) => {
-            if (player.role) set.add(player.role);
-          });
-        });
-      });
-    });
-    return Array.from(set).sort();
-  }, [normalizedSchoolGroups]);
+  const availableDivisions = useMemo(() => rosterNames(normalizedSchoolGroups), [normalizedSchoolGroups]);
+  const availableRoles = useMemo(() => playerRoles(normalizedSchoolGroups), [normalizedSchoolGroups]);
 
   const searchQuery = filters.q;
   const selectedDivision = pickOption(filters.division, availableDivisions, 'all');
@@ -123,84 +74,14 @@ export default function TeamsFilterClient({
   const setSelectedRole = (role: string) => setFilters({ role });
 
   // Perform in-memory filtering
-  const filteredSchools = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    // Membership alone makes a school visible (spec-060): a roster with no players, or a season with no rosters, is only
-    // dropped while a filter is narrowing the list to something it cannot match.
-    const pruneEmpty = q !== '' || selectedRole !== 'all' || captainsOnly || selectedDivision !== 'all';
-
-    return normalizedSchoolGroups
-      .map((school) => {
-        const schoolNameMatches = q ? school.schoolName.toLowerCase().includes(q) : false;
-
-        const filteredSeasons = school.seasons
-          .map((season) => {
-            const seasonNameMatches = q ? season.seasonName.toLowerCase().includes(q) : false;
-
-            const filteredRosters = sortRostersByDivision(
-              season.rosters.filter((roster) => {
-                if (selectedDivision === 'all') return true;
-                return roster.name.toLowerCase() === selectedDivision.toLowerCase();
-              })
-            )
-              .map((roster) => {
-                const rosterNameMatches = q ? roster.name.toLowerCase().includes(q) : false;
-
-                const filteredPlayers = roster.players.filter((player) => {
-                  // Role filter
-                  if (selectedRole !== 'all' && player.role !== selectedRole) {
-                    return false;
-                  }
-
-                  // Captains only filter
-                  if (captainsOnly && player.role !== 'Captain' && !player.isCaptain) {
-                    return false;
-                  }
-
-                  // Search query filter: match school name, season name, roster name, player name, role, or bio
-                  if (!q || schoolNameMatches || seasonNameMatches || rosterNameMatches) return true;
-
-                  const nameMatch = player.name.toLowerCase().includes(q);
-                  const roleMatch = player.role.toLowerCase().includes(q);
-                  const bioMatch = player.bio.toLowerCase().includes(q);
-
-                  return nameMatch || roleMatch || bioMatch;
-                });
-
-                return {
-                  ...roster,
-                  players: filteredPlayers,
-                };
-              })
-              .filter((roster) => !pruneEmpty || roster.players.length > 0);
-
-            return {
-              ...season,
-              rosters: filteredRosters,
-            };
-          })
-          .filter((season) => !pruneEmpty || season.rosters.length > 0);
-
-        return {
-          ...school,
-          seasons: filteredSeasons,
-        };
-      })
-      .filter((school) => school.seasons.length > 0);
-  }, [normalizedSchoolGroups, searchQuery, selectedDivision, selectedRole, captainsOnly]);
+  const filteredSchools = useMemo(
+    () => filterSchoolGroups(normalizedSchoolGroups, { q: searchQuery, division: selectedDivision, role: selectedRole, captainsOnly }),
+    [normalizedSchoolGroups, searchQuery, selectedDivision, selectedRole, captainsOnly]
+  );
 
   // Count total matching stats
   const totalMatchingSchools = filteredSchools.length;
-  const totalMatchingPlayers = useMemo(() => {
-    return filteredSchools.reduce((acc, school) => {
-      return (
-        acc +
-        school.seasons.reduce((sAcc, season) => {
-          return sAcc + season.rosters.reduce((rAcc, roster) => rAcc + roster.players.length, 0);
-        }, 0)
-      );
-    }, 0);
-  }, [filteredSchools]);
+  const totalMatchingPlayers = useMemo(() => countPlayers(filteredSchools), [filteredSchools]);
 
   const isFiltered =
     searchQuery !== '' || selectedDivision !== 'all' || selectedRole !== 'all' || captainsOnly;

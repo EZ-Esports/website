@@ -1,0 +1,445 @@
+/*
+ * The broadcast design (spec-081): tokens and the parts every page of it shares.
+ *
+ * Every diagonal is the slash of the EZ mark: 28.7 degrees off vertical, which is 0.5475px across
+ * for each 1px down. Skews use --lean; corner cuts use a 1 : 0.5475 pair, so nothing sits at 45.
+ *
+ * Parts that pages adjust with a class of their own are written in :where(), which weighs nothing:
+ * the order of two CSS modules in a production build is not fixed, so equal weights would be a coin toss.
+ */
+/* .portal is for popovers and dialogs, which render outside the page. */
+.page,
+.portal {
+  --lean: -28.7deg;
+  --red: #ff4655;
+  --ink: #0d0d0f;
+  font-family: var(--font-archivo), var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip;
+  background: var(--surface);
+}
+
+:where(.display) {
+  font-stretch: 125%;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+}
+
+.digits {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clipped shapes lose an outside ring, so focus is always drawn inside the shape. */
+.focus:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -5px;
+}
+
+.textLink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* ---- Backdrop ---- */
+.backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--backdrop, 1080px);
+  z-index: -1;
+  pointer-events: none;
+  mask-image: var(--fade, linear-gradient(#000 40%, transparent 84%));
+}
+
+.backdrop svg {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, 1440px);
+  height: 100%;
+  translate: -50% 0;
+}
+
+/* Starts in the header's own graphite, so the light never butts against the nav. */
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--veil, 300px);
+  background: linear-gradient(var(--surface), rgb(17 17 17 / 0.72) 35%, transparent);
+}
+
+/* On the working pages the light ends with the masthead, so their text stands on plain graphite. */
+.pageShort {
+  /* Controls can stand on the graphite, where ink would vanish. */
+  --control: #222226;
+  --backdrop: 236px;
+  --veil: 90px;
+  --fade: linear-gradient(#000 58%, transparent 92%);
+}
+
+@media (max-width: 639px) {
+  .pageOneLine {
+    --backdrop: 152px;
+  }
+}
+
+/* ---- Masthead ----
+ * The hub's lockup on one line: the page's name on ink, its season on pink. */
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+}
+
+.lockupLine {
+  --height: 48px;
+  --cut: calc(var(--height) * 0.5475);
+  display: flex;
+  max-width: 100%;
+  height: var(--height);
+  filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.4));
+}
+
+.lockupTitle {
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--cut) + 2px) 0 14px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lockupCell {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: calc(6px - var(--cut));
+  padding-inline: calc(var(--cut) * 0.5 + 14px);
+  color: var(--on-accent);
+  white-space: nowrap;
+}
+
+.lockupCell::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--cut) / 2);
+  z-index: -1;
+  background: var(--accent);
+  transform: skewX(var(--lean));
+  transition: background-color 150ms;
+}
+
+@media (min-width: 640px) {
+  .lockupLine {
+    --height: 84px;
+  }
+
+  .lockupTitle {
+    padding: 0 calc(var(--cut) + 8px) 0 26px;
+  }
+
+  .lockupCell {
+    gap: 12px;
+    padding-inline: calc(var(--cut) * 0.5 + 28px);
+  }
+}
+
+@media (max-width: 359px) {
+  .lockupLine {
+    --height: 44px;
+  }
+
+  .lockupTitle {
+    padding: 0 var(--cut) 0 10px;
+  }
+
+  .lockupCell {
+    padding-inline: calc(var(--cut) * 0.5 + 8px);
+  }
+}
+
+/* ---- Slanted controls ----
+ * Links (aria-current) and buttons (aria-pressed) in one row that scrolls sideways when it has to. */
+.switch {
+  display: flex;
+  max-width: 100%;
+  padding-inline: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 22px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .tab {
+    padding-inline: 26px;
+  }
+}
+
+.tab::before {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  z-index: -1;
+  background: var(--control, var(--ink));
+  transform: skewX(var(--lean));
+  transition: background-color 150ms;
+}
+
+.tab:hover::before {
+  background: #34171c;
+}
+
+.tab:is([aria-current='page'], [aria-pressed='true']) {
+  color: var(--on-accent);
+}
+
+.tab:is([aria-current='page'], [aria-pressed='true'])::before {
+  background: var(--accent);
+}
+
+.lockupCell:is(button):hover::before {
+  background: #fff;
+}
+
+.tab:focus-visible,
+.lockupCell:focus-visible {
+  outline: none;
+}
+
+/* Inside the shape, so a scrolling row cannot cut it off. */
+.tab:focus-visible::before,
+.lockupCell:focus-visible::before {
+  outline: 3px solid var(--foreground);
+  outline-offset: -3px;
+}
+
+.tab:is([aria-current='page'], [aria-pressed='true']):focus-visible::before,
+.lockupCell:focus-visible::before {
+  outline-color: var(--ink);
+  outline-offset: -5px;
+}
+
+/* ---- Picker popover ---- */
+.options {
+  min-width: max(var(--trigger-width), 11rem);
+  background: var(--ink);
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px #3a3a40, 0 24px 60px rgb(0 0 0 / 0.6);
+}
+
+.option {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-inline: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+
+.option[data-focused] {
+  background: #34171c;
+}
+
+.option[data-selected] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.option[data-selected][data-focus-visible] {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+:where(.versus) {
+  width: 10px;
+  flex: none;
+  background: var(--red);
+  transform: skewX(var(--lean));
+}
+
+:where(.row) {
+  position: relative;
+  isolation: isolate;
+}
+
+:where(.row)::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -80px;
+  z-index: -1;
+  width: 0;
+  background: #1f1f23;
+  transform: skewX(var(--lean));
+  transition: width 220ms ease-out;
+}
+
+:where(.row:hover, .row:focus-within)::before {
+  width: calc(100% + 60px);
+}
+
+/* ---- Buttons ---- */
+.cta {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  padding-inline: 30px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 800;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 10px) 100%, 0 100%, 0 18px);
+  transition: background-color 150ms, color 150ms;
+}
+
+.cta:hover {
+  background: #fff;
+  color: var(--ink);
+}
+
+.ctaPink {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---- School marks ----
+ * A slanted plate --h tall. A box w by h fits inside a plate when w + 0.5475h is at most its width,
+ * so no logo, square or wide, reaches past the slanted edges. */
+:where(.mark) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--h) * var(--ratio, 1.65));
+  height: var(--h);
+  /* The lean reaches past the box by this much on each side. */
+  margin-inline: calc(var(--h) * 0.274);
+  color: var(--letter, var(--on-accent));
+  font-size: calc(var(--h) * 0.62);
+}
+
+:where(.mark)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--plate, #fff);
+  transform: skewX(var(--lean));
+}
+
+:where(.mark) img {
+  width: calc(100% - var(--h) * 0.45);
+  height: calc(var(--h) * 0.8);
+  object-fit: contain;
+  /* A hairline of shade, so a white logo still has an outline on the white plate. */
+  filter: drop-shadow(0 0 0.75px rgb(13 13 15 / 0.85));
+}
+
+/* No logo: the double slash of the EZ mark. */
+.markInitial::before {
+  background: linear-gradient(90deg, var(--accent) 80%, transparent 80.5% 86%, var(--red) 86.5%);
+}
+
+.markInitial > span {
+  translate: -14% 0;
+}
+
+.markStage {
+  --h: min(4rem, 16vw);
+}
+
+.markLeader {
+  --h: 2.75rem;
+}
+
+.markRow {
+  --h: 2.1rem;
+}
+
+@media (min-width: 640px) {
+  .markStage {
+    --h: 7.5rem;
+    --ratio: 1.75;
+  }
+
+  .markLeader {
+    --h: 4.5rem;
+  }
+
+  .markRow {
+    --h: 3.4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .markLeader {
+    --h: 5.75rem;
+  }
+}
+
+/* In a match card the plate runs into the card's own edge, and only its far side is slanted. */
+.markFlush {
+  --h: 44px;
+  width: 80px;
+  height: auto;
+  margin: 0;
+  overflow: hidden;
+  justify-items: start;
+}
+
+.markFlush::before {
+  inset: 0 12px 0 -60px;
+}
+
+.markFlush img {
+  width: 48px;
+  height: 34px;
+  margin-left: 7px;
+}
+
+.markFlush > span {
+  margin-left: 20px;
+  translate: none;
+}
+
+.markFlush.markInitial::before {
+  background: linear-gradient(90deg, var(--initial, var(--accent)) calc(100% - 13px), transparent calc(100% - 12px) calc(100% - 9px), var(--red) calc(100% - 8px));
+}
+
+/* Fills its column. */
+.markTile {
+  width: 100%;
+  margin: 0;
+}
+
+.markTile::before {
+  transition: background-color 150ms;
+}

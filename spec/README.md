@@ -116,6 +116,7 @@ Every `spec-00x` document must follow this structure:
 | [`spec-078`](spec-078-public-page-caching.md) | Public Page Caching | PR #375 | 2026-12-21 | Merged; no migration | Public pages are cacheable with a fixed CSP; sign-in and form pages keep the nonce CSP, render per request and are entered by a full page load; cached pages refresh on admin saves or after 30 minutes. |
 | [`spec-079`](spec-079-season-pages.md) | One Cached Page per Season | PR #377 | 2026-12-21 | Merged; no migration | Standings, schedule, bracket, Teams & Rosters and school pages are one cached page per season (current season on the bare URL); archives one per game; filters run in the browser; old query links redirect; saves expire only the season they changed. |
 | [`spec-080`](spec-080-staff-reschedule-banner.md) | Staff See the School's Reschedule Count | PR #382 | 2026-12-27 | Merged; no migration | Staff viewing a school's portal see its per-league reschedule counts for its active seasons, named by game; staff stay exempt from the limit. |
+| [`spec-081`](spec-081-valorant-hub-redesign.md) | VALORANT Competition Pages Redesign | PR #383 | 2026-12-28 | Merged; no migration | `/valorant/varsity` and `/junior-varsity` get a broadcast-style page: slash backdrop, event lockup, countdown stage, scrolling season strip, top-five board, team wall and an apply invitation, from one dedicated read. The tab bar, schedule, standings, teams, school pages and archive follow in the same design, switched on per game with `broadcast` in `GAMES`. Other games are unchanged. |
 
 ---
 

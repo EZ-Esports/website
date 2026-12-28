@@ -14,3 +14,6 @@ if (typeof Element !== 'undefined' && !Element.prototype.getAnimations) {
   // React Aria's animated tab indicator and exit transitions call this; jsdom lacks it.
   Element.prototype.getAnimations = () => [];
 }
+
+// next/font/google only exists inside a Next build.
+vi.mock('@/app/components/broadcast/font', () => ({ archivo: { variable: 'archivo' } }));

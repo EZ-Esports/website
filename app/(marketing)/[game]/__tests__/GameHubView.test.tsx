@@ -8,6 +8,7 @@ vi.mock('@/app/lib/db/queries', () => ({
   getGameTournaments: vi.fn(),
 }));
 
+
 describe('GameHubView Season Badge (Issue #318)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -27,7 +28,7 @@ describe('GameHubView Season Badge (Issue #318)', () => {
     });
 
     const jsx = await GameHubView({
-      params: Promise.resolve({ game: 'valorant' }),
+      params: Promise.resolve({ game: 'league-of-legends' }),
       division: 'Varsity',
     });
     const html = renderToStaticMarkup(jsx);
@@ -53,7 +54,7 @@ describe('GameHubView Season Badge (Issue #318)', () => {
     });
 
     const jsx = await GameHubView({
-      params: Promise.resolve({ game: 'valorant' }),
+      params: Promise.resolve({ game: 'league-of-legends' }),
       division: 'Varsity',
     });
     const html = renderToStaticMarkup(jsx);

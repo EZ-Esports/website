@@ -1,0 +1,285 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+.table thead th {
+  padding: 0 0 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--foreground-secondary);
+}
+
+.table tbody tr {
+  height: 74px;
+  border-top: 1px solid var(--line);
+  transition: background-color 150ms;
+}
+
+.table tbody tr:hover {
+  background: #1f1f23;
+}
+
+.table :is(td, th):nth-child(2) {
+  width: 100%;
+  text-align: left;
+}
+
+.table :is(td, th):nth-child(n + 3) {
+  padding-left: 12px;
+}
+
+.table tr :first-child:is(td, th) {
+  padding-right: 10px;
+  text-align: left;
+}
+
+.rank {
+  font-size: 1.35rem;
+  color: var(--foreground-secondary);
+}
+
+.team {
+  display: grid;
+  gap: 2px;
+  padding-block: 8px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.team a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.mark {
+  --h: 1.75rem;
+  --ratio: 1.6;
+}
+
+.record {
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+
+.pct {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* The same number as a slash: long is good. */
+.meter {
+  display: none;
+}
+
+.leader {
+  height: 92px !important;
+}
+
+/* The wedge starts outside the table, which clips it, and ends on the slant. */
+.leader .rank {
+  position: relative;
+  isolation: isolate;
+  font-size: 2.4rem;
+  color: #140506;
+}
+
+.leader .rank::before {
+  content: '';
+  position: absolute;
+  inset: 0 6px 0 -80px;
+  z-index: -1;
+  background: var(--red);
+  transform: skewX(var(--lean));
+}
+
+/* All five columns fit from 320px up, two-digit records included. */
+@media (max-width: 639px) {
+  .table thead th {
+    font-size: 0.75rem;
+  }
+
+  .table :is(td, th):nth-child(n + 3) {
+    padding-left: 7px;
+    white-space: nowrap;
+  }
+
+  .team {
+    font-size: 0.875rem;
+    /* The last resort: a very long word breaks instead of pushing a column out of the table. */
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  .record {
+    font-size: 1rem;
+  }
+
+  .pct {
+    font-size: 0.8125rem;
+  }
+
+  .table tr :first-child:is(td, th) {
+    padding-right: 4px;
+  }
+
+  .leader .rank {
+    font-size: 1.85rem;
+  }
+
+  .table tbody .rank:first-child {
+    min-width: 50px;
+  }
+
+  .table .leader .rank:first-child {
+    padding-left: 7px;
+  }
+}
+
+@media (max-width: 359px) {
+  .table :is(td, th):nth-child(n + 3) {
+    padding-left: 5px;
+  }
+
+  .table thead th {
+    font-size: 0.6875rem;
+  }
+
+  .team {
+    font-size: 0.8125rem;
+  }
+
+  .record {
+    font-size: 0.875rem;
+  }
+
+  .pct {
+    font-size: 0.75rem;
+  }
+
+  .rank {
+    font-size: 1.15rem;
+  }
+
+  .table tbody .rank:first-child {
+    min-width: 42px;
+  }
+}
+
+@media (min-width: 640px) {
+  .table thead th {
+    padding-bottom: 14px;
+    font-size: 0.9375rem;
+  }
+
+  .table :is(td, th):nth-child(n + 3) {
+    padding-left: 24px;
+  }
+
+  .table :is(td, th):last-child {
+    padding-right: 12px;
+  }
+
+  .table tr :first-child:is(td, th) {
+    padding-left: 16px;
+    padding-right: 20px;
+  }
+
+  .rank {
+    font-size: 2.2rem;
+  }
+
+  .team {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 1.125rem;
+  }
+
+  .mark {
+    --h: 2.9rem;
+    --ratio: 1.65;
+  }
+
+  .record {
+    font-size: 1.5rem;
+  }
+
+  .pct {
+    font-size: 1.0625rem;
+  }
+
+  .leader .rank {
+    min-width: 130px;
+    font-size: 4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .table :is(td, th):nth-child(n + 3) {
+    min-width: 120px;
+    padding-left: 32px;
+  }
+
+  .table :is(td, th):last-child {
+    padding-right: 20px;
+  }
+
+  .table tr :first-child:is(td, th) {
+    padding-left: 24px;
+  }
+
+  .team {
+    font-size: 1.3rem;
+  }
+
+  /* Centred on the leader's larger plate, so every name starts on one line. */
+  .mark {
+    --side: 1.65rem;
+    margin-inline: calc(var(--h) * 0.274 + var(--side));
+  }
+
+  .leader {
+    height: 124px !important;
+  }
+
+  .leader .rank {
+    min-width: 190px;
+    font-size: 5.5rem;
+  }
+
+  .leader .mark {
+    --side: 0px;
+    --h: 4.4rem;
+  }
+
+  .leader .team {
+    font-size: 2.1rem;
+  }
+
+  .leader .record {
+    font-size: 2.2rem;
+  }
+
+  .meter {
+    display: block;
+    height: 7px;
+    margin-top: 6px;
+    overflow: hidden;
+    background: #2a2a2f;
+    transform: skewX(var(--lean));
+  }
+
+  .meter > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+
+  .leader .meter > span {
+    background: var(--red);
+  }
+}

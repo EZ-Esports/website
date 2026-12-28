@@ -1,0 +1,107 @@
+/* In its own file because the site header loads it on every page. */
+.bar {
+  --lean: -28.7deg;
+  /* The header's 12px of bottom padding belongs to the tabs, so they reach the edge and the height stays. */
+  --bar: 60px;
+  margin-bottom: -12px;
+  border-top: 1px solid rgb(39 39 42 / 0.6);
+  /* No background of its own: the header shows through, so the two bars read as one. */
+  font-family: var(--font-archivo), var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* The game's name, ending in the mark's double slash. */
+.game {
+  position: relative;
+  display: none;
+  flex: none;
+  align-items: center;
+  height: var(--bar);
+  margin-right: 42px;
+  font-size: 1.05rem;
+  font-stretch: 125%;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.game::after {
+  content: '';
+  position: absolute;
+  inset: 0 -36px 0 auto;
+  width: 19px;
+  background: linear-gradient(90deg, #f4cccc 9px, transparent 9px 13px, #ff4655 13px);
+  transform: skewX(var(--lean));
+}
+
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-inline: 17px;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  height: var(--bar);
+  align-items: center;
+  padding-inline: 24px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--foreground-secondary);
+  transition: color 150ms;
+}
+
+.tab::before {
+  content: '';
+  position: absolute;
+  inset: 0 2px;
+  z-index: -1;
+  transform: skewX(var(--lean));
+  transition: background-color 150ms;
+}
+
+.tab:hover {
+  color: var(--foreground);
+}
+
+.tab:hover::before {
+  background: #34171c;
+}
+
+.tab[aria-current='page'] {
+  font-weight: 800;
+  color: var(--on-accent);
+}
+
+.tab[aria-current='page']::before {
+  background: var(--accent);
+}
+
+.tab:focus-visible {
+  outline: none;
+}
+
+.tab:focus-visible::before {
+  outline: 3px solid var(--foreground);
+  outline-offset: -4px;
+}
+
+.tab[aria-current='page']:focus-visible::before {
+  outline-color: #0d0d0f;
+}
+
+/* Below this the name would push tabs out of view. */
+@media (min-width: 880px) {
+  .game {
+    display: flex;
+  }
+
+  .tabs {
+    padding-inline: 17px;
+  }
+}

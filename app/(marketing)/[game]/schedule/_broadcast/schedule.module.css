@@ -1,0 +1,363 @@
+.layout {
+  display: grid;
+  gap: 8px 48px;
+  margin-top: 12px;
+}
+
+.calendar {
+  padding: 6px 6px 14px;
+  background: #1a1a1d;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 14.2px) 100%, 0 100%);
+}
+
+.railToggle {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: 320px minmax(0, 1fr);
+    margin-top: 44px;
+  }
+
+  .rail {
+    position: sticky;
+    top: 162px;
+    align-self: start;
+  }
+
+  .railToggle {
+    display: none;
+  }
+}
+
+/* ---- Calendar days: a match day is a slash ---- */
+.day,
+.dayEmpty {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  height: 44px;
+  place-items: center;
+}
+
+.dayEmpty {
+  color: var(--foreground-muted);
+}
+
+.day {
+  font-weight: 800;
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+.day::before {
+  content: '';
+  position: absolute;
+  inset: 6px 5px;
+  z-index: -1;
+  background: var(--foreground);
+  transform: skewX(var(--lean));
+  transition: background-color 150ms;
+}
+
+.dayPast {
+  color: var(--foreground);
+}
+
+.dayPast::before {
+  background: #3a3a40;
+}
+
+.day:hover::before {
+  background: var(--accent);
+}
+
+.dayPast:hover,
+.day[aria-pressed='true'] {
+  color: var(--on-accent);
+}
+
+.day[aria-pressed='true']::before {
+  background: var(--accent);
+  box-shadow: 5px 0 0 var(--ink), 9px 0 0 var(--red);
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -1px;
+}
+
+.dayToday {
+  color: var(--foreground);
+  font-weight: 800;
+  text-decoration: underline 3px var(--red);
+  text-underline-offset: 6px;
+}
+
+/* ---- Match days ---- */
+/* Laid out by its own width, not the window's: the calendar beside it comes and goes. */
+.list {
+  container-type: inline-size;
+}
+
+.matches {
+  display: grid;
+  gap: 6px;
+}
+
+.days {
+  display: grid;
+  gap: 22px;
+}
+
+.dayGroup {
+  display: grid;
+  gap: 6px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #2a2a2f;
+}
+
+.chipAhead {
+  background: var(--foreground);
+  color: var(--on-accent);
+}
+
+.chipNext {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@container (min-width: 540px) {
+  .matches {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dayGroup {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .chip {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px 4px;
+    text-align: center;
+  }
+}
+
+/* ---- One match ---- */
+.match {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  align-content: start;
+  gap: 2px;
+  padding-bottom: 10px;
+  background: #1a1a1d;
+  text-align: left;
+  cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 12px) 100%, 0 100%);
+  transition: background-color 150ms;
+}
+
+.match:hover {
+  background: #2b181c;
+}
+
+.match:focus-visible {
+  outline: 3px solid var(--foreground);
+  outline-offset: -3px;
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 10px 14px 6px;
+  font-size: 0.8125rem;
+  color: var(--foreground-secondary);
+}
+
+.home,
+.away {
+  display: flex;
+  min-height: 46px;
+  align-items: stretch;
+  gap: 8px;
+  padding-right: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.lost {
+  font-weight: 500;
+  color: var(--foreground-muted);
+}
+
+.name {
+  min-width: 0;
+  flex: 1;
+  align-self: center;
+  overflow-wrap: break-word;
+}
+
+.score {
+  align-self: center;
+  font-size: 1.4rem;
+}
+
+/* The plate runs into the card's left edge; only its far side is slanted. */
+.mark {
+  --h: 46px;
+  width: 84px;
+  height: auto;
+  margin: 0;
+  overflow: hidden;
+  justify-items: start;
+}
+
+.mark::before {
+  inset: 0 13px 0 -60px;
+}
+
+.mark img {
+  width: 50px;
+  height: 36px;
+  margin-left: 7px;
+}
+
+.mark > span {
+  margin-left: 14px;
+  font-size: 1.5rem;
+}
+
+.seam {
+  display: none;
+}
+
+@container (min-width: 780px) {
+  .matches {
+    grid-template-columns: 1fr;
+  }
+
+  .match {
+    grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: 0;
+    min-height: 72px;
+    padding: 0;
+  }
+
+  .note {
+    display: grid;
+    gap: 1px;
+    padding: 0 0 0 16px;
+    font-size: 0.875rem;
+  }
+
+  /* Home reads towards the middle, away reads out of it. */
+  .home {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  .home,
+  .away {
+    align-items: center;
+    gap: 14px;
+    padding: 0;
+  }
+
+  .away {
+    padding-right: 24px;
+  }
+
+  .score {
+    order: -1;
+    width: 48px;
+    text-align: center;
+    font-size: 1.9rem;
+  }
+
+  .mark {
+    --h: 44px;
+    width: calc(var(--h) * 1.65);
+    height: var(--h);
+    margin-inline: 12px;
+    overflow: visible;
+    place-items: center;
+  }
+
+  .mark::before {
+    inset: 0;
+  }
+
+  .mark img {
+    width: calc(100% - var(--h) * 0.45);
+    height: calc(var(--h) * 0.8);
+    margin: 0;
+  }
+
+  .mark > span {
+    margin: 0;
+    font-size: 1.7rem;
+  }
+
+  .seam {
+    position: absolute;
+    top: 16px;
+    bottom: 16px;
+    left: calc(112px + (100% - 112px) / 2 - 4px);
+    display: block;
+    width: 8px;
+  }
+}
+
+/* ---- Details ---- */
+.dialog {
+  position: relative;
+  background: var(--ink);
+  color: var(--foreground);
+  outline: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 44px), calc(100% - 24px) 100%, 0 100%);
+}
+
+.dialogSlab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 12px 20px 20px;
+  background: var(--accent);
+  border-bottom: 8px solid var(--red);
+  color: var(--on-accent);
+}
+
+.dialogMark {
+  --h: min(4rem, 15vw);
+}
+
+@media (min-width: 640px) {
+  .dialogSlab {
+    padding: 28px 24px 26px 36px;
+  }
+
+  .dialogMark {
+    --h: 5.75rem;
+  }
+}

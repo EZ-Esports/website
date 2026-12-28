@@ -231,3 +231,7 @@ No commits 1–10 Aug.
 ## Staff reschedule count (spec-080)
 
 - 27 Dec 2026 (PR #382): staff viewing a school's portal now see its remaining reschedules per league. See [spec-080](spec-080-staff-reschedule-banner.md).
+
+## VALORANT competition pages redesign (spec-081)
+
+- 28 Dec 2026 (PR #383): Valorant's hub, tab bar, schedule, standings, teams, school pages and archive leave the shared card layouts for a broadcast-style design built on the EZ slash. `broadcast` in `GAMES` switches it on per game. See [spec-081](spec-081-valorant-hub-redesign.md).
