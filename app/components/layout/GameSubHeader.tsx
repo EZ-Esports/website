@@ -8,12 +8,16 @@ import {
   getGameSubRoute,
   getGameRoute,
   isGameOverviewPath,
+  usesBroadcast,
 } from '@/app/lib/constants';
-import { archivePath, isSeasonViewPath } from '@/app/lib/season-routes';
+import TabBar from '@/app/components/broadcast/TabBar';
+import { archivePath, getArchiveGame, isSeasonViewPath } from '@/app/lib/season-routes';
 
 export default function GameSubHeader() {
   const pathname = usePathname();
-  const gameSlug = getGameFromPath(pathname);
+  // A broadcast game's archive is one of its tabs, so the bar stays there too.
+  const archiveGame = getArchiveGame(pathname);
+  const gameSlug = getGameFromPath(pathname) ?? (archiveGame && usesBroadcast(archiveGame) ? archiveGame : null);
 
   if (!gameSlug) return null;
 
@@ -45,8 +49,10 @@ export default function GameSubHeader() {
       ? [{ label: 'Standings', href: getGameSubRoute(gameSlug, 'standings'), isActive: isViewActive('standings') }]
       : []),
     { label: teamsLabel, href: teamsRoute, isActive: isViewActive('teams') },
-    { label: 'Archives', href: archivePath(gameSlug) },
+    { label: 'Archives', href: archivePath(gameSlug), isActive: archiveGame === gameSlug },
   ];
+
+  if (usesBroadcast(gameSlug)) return <TabBar gameName={gameConfig.displayName} tabs={navItems} />;
 
   return (
     <div className="border-t border-line/60 bg-surface/90 backdrop-blur-md">
@@ -63,7 +69,7 @@ export default function GameSubHeader() {
           {/* Sub nav links */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {navItems.map((item) => {
-              const isActive = item.isActive ?? pathname === item.href;
+              const { isActive } = item;
               return (
                 <Link
                   key={item.href}

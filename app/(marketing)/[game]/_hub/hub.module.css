@@ -1,0 +1,356 @@
+/* The hub's own blocks. Tokens, plates, buttons and the other shared parts: components/broadcast. */
+/* Without a strip the page is shorter, and the light has to end above the teams. */
+.hubShort {
+  --backdrop: 860px;
+}
+
+/* The same light again, much lower, behind the end of the page. Its hard stops run across the slash. */
+.hub::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1300px;
+  z-index: -2;
+  pointer-events: none;
+  background: linear-gradient(
+    118.7deg,
+    transparent 44%,
+    #210c11 44% 53%,
+    transparent 53% 54%,
+    #4a1520 54% 55%,
+    transparent 55% 57%,
+    #2b0e15 57% 74%,
+    transparent 74% 76%,
+    #1d0b0f 76%
+  );
+  mask-image: linear-gradient(transparent, #000 55%);
+}
+
+/* ---- Lockup ----
+ * A fixed height, so the slash between the words and the mark is exactly --cut wide. */
+.lockup {
+  --height: 96px;
+  --cut: calc(var(--height) * 0.5475);
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  height: var(--height);
+  filter: drop-shadow(0 12px 30px rgb(0 0 0 / 0.45));
+}
+
+.lockupWords {
+  display: flex;
+  flex-direction: column;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+
+.lockupWords > span {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.lockupGame {
+  flex: 0 0 44%;
+  padding: 0 calc(var(--cut) * 0.95) 0 14px;
+  background: var(--ink);
+  color: var(--foreground);
+}
+
+.lockupGameAlone {
+  flex: 1;
+}
+
+.lockupSeason {
+  flex: 1;
+  padding: 0 calc(var(--cut) * 0.95) 0 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.lockupMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--cut) * 2.1);
+  margin-left: calc(6px - var(--cut));
+  background: var(--ink);
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+
+@media (min-width: 640px) {
+  .lockup {
+    --height: 184px;
+  }
+
+  .lockupGame,
+  .lockupSeason {
+    padding-left: 26px;
+  }
+}
+
+/* ---- Stage ---- */
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 58px), calc(100% - 32px) 100%, 0 100%);
+}
+
+.stageSlab {
+  position: relative;
+  /* The seam cuts the lower right corner. */
+  padding: 20px 38px 22px 20px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.stageSlab::after {
+  content: '';
+  position: absolute;
+  inset: 0 -100% 0 96%;
+  background: var(--ink);
+  border-left: 14px solid var(--red);
+  transform: skewX(var(--lean));
+}
+
+.stageSlab {
+  overflow: hidden;
+}
+
+.stageBody {
+  padding: 24px 16px 34px;
+}
+
+/* The largest number on the page: the leading unit of the countdown, or the day of the month. */
+.lead {
+  margin-left: -0.04em;
+  font-size: 4rem;
+  line-height: 0.78;
+}
+
+/* Three digits, for a season published months ahead. */
+.lead.leadLong {
+  font-size: 2.75rem;
+}
+
+@media (min-width: 640px) {
+  .lead {
+    font-size: 7rem;
+  }
+
+  .lead.leadLong {
+    font-size: 5.5rem;
+  }
+
+  .stageSlab {
+    padding: 28px 84px 32px 36px;
+  }
+
+  .stageBody {
+    padding: 32px 36px 40px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stage {
+    display: grid;
+    grid-template-columns: var(--split, 38%) 1fr;
+    min-height: 420px;
+  }
+
+  .stageSlab {
+    display: flex;
+    flex-direction: column;
+    padding: 36px 0 40px 44px;
+    overflow: visible;
+    background: none;
+  }
+
+  .stageSlab::after {
+    display: none;
+  }
+
+  /* Skewed, not clipped: the seam keeps the same angle however tall the stage grows. */
+  .stageSlab::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 -60%;
+    z-index: -1;
+    background: var(--accent);
+    transform: skewX(var(--lean));
+    /* The mark's second slash. */
+    box-shadow: 10px 0 0 var(--ink), 30px 0 0 var(--red);
+  }
+
+  .stageBody {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 36px 40px 40px 116px;
+  }
+
+  .lead {
+    font-size: 11.5rem;
+  }
+
+  .lead.leadLong {
+    font-size: 7.5rem;
+  }
+
+  .stageShort {
+    min-height: 260px;
+  }
+
+  .closing {
+    --split: 64%;
+    min-height: 0;
+  }
+
+  .closing .stageBody {
+    padding-left: 92px;
+  }
+}
+
+/* With no match on it, the stage carries the mark's slashes instead of a blank panel. */
+.stageShort .stageBody {
+  position: relative;
+  isolation: isolate;
+}
+
+.stageShort .stageBody::after {
+  content: '';
+  position: absolute;
+  inset: 0 6% 0 auto;
+  z-index: -1;
+  width: 24%;
+  background: linear-gradient(90deg, #35131b 62%, transparent 62% 74%, #a3283a 74% 86%, transparent 86%);
+  transform: skewX(var(--lean));
+}
+
+@media (max-width: 1023px) {
+  .stageShort .stageBody::after {
+    display: none;
+  }
+}
+
+/* ---- Match strip ---- */
+.scroller {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 66px;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4a50 transparent;
+}
+
+.scroller:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* The day stays in view while its own matches scroll past it. */
+.dayChip {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 58px;
+  flex: none;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+
+.match {
+  scroll-snap-align: start;
+  width: 256px;
+  flex: none;
+  background: #1a1a1d;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 12px) 100%, 0 100%);
+}
+
+.matchNext {
+  /* A pink initial would vanish on the pink card. */
+  --initial: var(--ink);
+  --letter: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---- Standings ---- */
+.rowLeader::before,
+.rowLeader:hover::before,
+.rowLeader:focus-within::before {
+  width: 142px;
+  background: var(--red);
+}
+
+@media (min-width: 640px) {
+  .rowLeader::before,
+  .rowLeader:hover::before,
+  .rowLeader:focus-within::before {
+    width: 190px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .rowLeader::before,
+  .rowLeader:hover::before,
+  .rowLeader:focus-within::before {
+    width: 262px;
+  }
+}
+
+.form {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.form span {
+  position: relative;
+  display: grid;
+  width: 28px;
+  height: 24px;
+  place-items: center;
+  isolation: isolate;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.form span::before {
+  content: '';
+  position: absolute;
+  inset: 0 5px;
+  z-index: -1;
+  background: #2a2a2f;
+  transform: skewX(var(--lean));
+}
+
+.form .won {
+  color: var(--on-accent);
+}
+
+.form .won::before {
+  background: var(--accent);
+}
+
+/* ---- Teams wall ---- */
+.wall {
+  --h: 56px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 22px 6px;
+  margin-top: 20px;
+  padding-inline: calc(var(--h) * 0.274);
+}
+
+@media (min-width: 640px) {
+  .wall {
+    --h: 88px;
+    grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+    gap: 30px 8px;
+    margin-top: 32px;
+  }
+}
+
+.wallLink:hover {
+  --plate: var(--accent);
+}

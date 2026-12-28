@@ -52,7 +52,7 @@ describe.each([['0060'], ['0061']] as const)('sample data over the socket server
   it('seeds the league, and a second run refuses', async () => {
     await seedSample(sql);
     const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from season_schools`;
-    expect(n).toBe(8 + 6 + 3); // Valorant 2026-27, Valorant 2025-26, LoL 2026-27
+    expect(n).toBe(13 + 6 + 7 + 4 + 3 + 3 + 3 + 2); // Valorant 2026-27 to 2022-23, LoL 2026-27 and 2025-26, TETR.IO
     const [{ r }] = await sql<{ r: number }[]>`select count(*)::int as r from rosters`;
     expect(r).toBeGreaterThan(30);
     await expect(seedSample(sql)).rejects.toThrow(/already has games/);

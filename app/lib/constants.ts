@@ -77,6 +77,7 @@ export const GAMES: Record<GameSlug, GameConfig> = {
     accent: { color: '#FF4655', on: '#FFFFFF' },
     hasJvSplit: true,
     competitionModel: 'team',
+    broadcast: true,
   },
   'league-of-legends': {
     slug: 'league-of-legends',
@@ -130,6 +131,9 @@ export const GAMES: Record<GameSlug, GameConfig> = {
 } as const;
 
 export const GAME_SLUGS: GameSlug[] = ['valorant', 'team-fight-tactics', 'league-of-legends', 'osu', 'minecraft', 'tetris'];
+
+/** Whether this game's competition pages use the broadcast design (spec-081). */
+export const usesBroadcast = (game: string): boolean => Boolean(GAMES[game as GameSlug]?.broadcast);
 
 /**
  * Maps any alias (e.g. 'tetr-io' or 'tetrio') to the canonical route slug ('tetris').

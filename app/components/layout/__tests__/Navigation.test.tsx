@@ -57,6 +57,15 @@ describe('Navigation', () => {
     expect(screen.getByRole('button', { name: 'About' }).className).toContain('bg-accent/10');
   });
 
+  it.each(['/archives', '/archives/valorant', '/archives/tetris'])('highlights Competition on %s', async (path) => {
+    route.pathname = path;
+    render(<Navigation />);
+    const competition = screen.getByRole('button', { name: 'Competition' });
+    expect(competition).toHaveClass('text-accent');
+    await userEvent.click(competition);
+    expect(screen.getByRole('menuitem', { name: /Past Seasons\s*\(current page\)/ })).toBeInTheDocument();
+  });
+
   it('marks Support Us as current only on /sponsors', () => {
     const { rerender } = render(<Navigation />);
     expect(supportTab()).not.toHaveAttribute('aria-current');

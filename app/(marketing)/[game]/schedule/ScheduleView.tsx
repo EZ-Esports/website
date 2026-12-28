@@ -1,17 +1,20 @@
 import { notFound, redirect } from 'next/navigation';
-import { GAMES, GAME_SLUGS } from '@/app/lib/constants';
+import { GAMES, GAME_SLUGS, usesBroadcast } from '@/app/lib/constants';
 import type { GameSlug } from '@/app/types';
 import Section from '@/app/components/ui/Section';
 import { SectionHeader } from '@/app/components/ui/SectionHeader';
 import SeasonSelect from '@/app/components/ui/SeasonSelect';
-import { getPublicSeasonMatches } from '@/app/lib/db/queries';
+import BroadcastPage from '@/app/components/broadcast/BroadcastPage';
+import { getPublicSeasonMatches, getSeasonFixtures } from '@/app/lib/db/queries';
 import { toMatchesPageDto, toScheduleCalendarItem } from '@/app/lib/db/match-page';
 import { SCHEDULE_PENDING_NOTICE } from '@/app/lib/season-outcomes';
+import type { HubFixture } from '@/app/lib/season-hub';
 import { decodeSegment, seasonPath } from '@/app/lib/season-routes';
 import { loadSeason } from '../season-context';
 import { seasonMetadata } from '../season-metadata';
 import ScheduleBrowser, { type ScheduleContent } from './ScheduleBrowser';
 import { SCHEDULE_DIVISIONS } from './divisions';
+import Schedule from './_broadcast/Schedule';
 
 export function scheduleMetadata(game: string, seasonParam?: string) {
   return seasonMetadata(game, 'schedule', seasonParam, (name, season) => ({
@@ -41,8 +44,32 @@ export async function renderSchedule(game: string, seasonParam?: string) {
 
   // No try/catch here: a failed query must escape, so that it is never cached
   // as an empty page. The route's error boundary handles it instead.
-  const { season, options } = await loadSeason(game, 'schedule', seasonParam);
+  const { season, options, pathSeason } = await loadSeason(game, 'schedule', seasonParam);
   const isArchived = Boolean(season && !season.isActive);
+
+  if (usesBroadcast(game)) {
+    const notice = !season
+      ? `No seasons found for ${gameConfig.displayName} yet.`
+      : season.outcomesPublic ? undefined : SCHEDULE_PENDING_NOTICE;
+    const fixtures = season && !notice ? await getSeasonFixtures(season.id) : { Varsity: [], JV: [] };
+    // As on the calendar below, the current season leaves cancelled matches out.
+    const listed = (items: HubFixture[]) => (isArchived ? items : items.filter((m) => m.status !== 'cancelled'));
+    return (
+      <BroadcastPage>
+        <Schedule
+          key={season?.id}
+          game={game as GameSlug}
+          matches={{ Varsity: listed(fixtures.Varsity), JV: listed(fixtures.JV) }}
+          notice={notice}
+          seasons={options}
+          season={season?.name ?? null}
+          pathSeason={pathSeason}
+          isPast={isArchived}
+          renderedAt={Date.now()}
+        />
+      </BroadcastPage>
+    );
+  }
 
   let content: ScheduleContent;
   if (!season) {

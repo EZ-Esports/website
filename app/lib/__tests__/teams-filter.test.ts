@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { SchoolGroup, TeamRosterGroup } from '@/app/(marketing)/[game]/teams/TeamsFilterClient';
-import { sortRostersByDivision } from '@/app/(marketing)/[game]/teams/[school]/SchoolSnapshotsClient';
+import type { TeamRosterGroup } from '@/app/(marketing)/[game]/teams/TeamsFilterClient';
+import { countPlayers, filterSchoolGroups, playerRoles, rosterNames, sortRostersByDivision, splitPlayerName, type SchoolGroup } from '@/app/lib/teams-filter';
 import { slugify } from '@/app/lib/text-utils';
 
 // Test suite validating the School & Season Snapshot abstraction layer logic and division sorting
@@ -157,5 +157,62 @@ describe('Teams & Rosters Dedicated School Route Architecture', () => {
     expect(normalized[0].schoolSlug).toBe('bronx-science');
     expect(normalized[0].seasons[0].seasonName).toBe('Current Season');
     expect(normalized[0].seasons[0].rosters[0].players[0].name).toBe('Evan "Nova" Zhang');
+  });
+});
+
+describe('filterSchoolGroups', () => {
+  const player = (name: string, role = 'Player', isCaptain = false) => ({ name, role, bio: '', isCaptain });
+  const group = (schoolName: string, rosters: Record<string, ReturnType<typeof player>[]>): SchoolGroup => ({
+    schoolId: schoolName,
+    schoolName,
+    seasons: [{
+      seasonId: 's1',
+      seasonName: '2026-27',
+      rosters: Object.entries(rosters).map(([name, players]) => ({ id: `${schoolName}-${name}`, name, division: name, record: '0-0', players })),
+    }],
+  });
+  const schools = [
+    group('Midwood', { JV: [player('Ann "Ace#NA1" Lee')], Varsity: [player('Bo Chu', 'Captain'), player('Cy Ng', 'Sub')] }),
+    group('Bayside', { Varsity: [], JV: [player('Di Fox', 'Player', true)] }),
+    { ...group('Newtown', {}) },
+  ];
+  const ALL = { q: '', division: 'all', role: 'all', captainsOnly: false };
+  const names = (filter: Partial<typeof ALL>) =>
+    filterSchoolGroups(schools, { ...ALL, ...filter }).map((s) => [s.schoolName, s.seasons[0].rosters.flatMap((r) => r.players.map((p) => p.name))]);
+
+  it('keeps every member school while nothing is narrowed, even without players', () => {
+    const all = filterSchoolGroups(schools, ALL);
+    expect(all.map((s) => s.schoolName)).toEqual(['Midwood', 'Bayside', 'Newtown']);
+    expect(all[0].seasons[0].rosters.map((r) => r.name)).toEqual(['Varsity', 'JV']);
+    expect(countPlayers(all)).toBe(4);
+  });
+
+  it('narrows by division, role and captain, and drops schools with nobody left', () => {
+    expect(names({ division: 'Varsity' })).toEqual([['Midwood', ['Bo Chu', 'Cy Ng']]]);
+    expect(names({ role: 'Sub' })).toEqual([['Midwood', ['Cy Ng']]]);
+    expect(names({ captainsOnly: true })).toEqual([['Midwood', ['Bo Chu']], ['Bayside', ['Di Fox']]]);
+  });
+
+  it('searches schools, players and in-game names; a school match keeps all its players', () => {
+    expect(names({ q: ' ace ' })).toEqual([['Midwood', ['Ann "Ace#NA1" Lee']]]);
+    expect(names({ q: 'MIDWOOD' })[0][1]).toHaveLength(3);
+    expect(names({ q: 'nobody' })).toEqual([]);
+  });
+
+  it('lists the divisions and roles present', () => {
+    expect(rosterNames(schools)).toEqual(['Varsity', 'JV']);
+    expect(playerRoles(schools)).toEqual(['Captain', 'Player', 'Sub']);
+  });
+});
+
+describe('splitPlayerName', () => {
+  it.each([
+    ['Ann "Ace#NA1" Lee', { ign: 'Ace', tag: '#NA1', realName: 'Ann Lee' }],
+    ['Ann "Ace" Lee', { ign: 'Ace', tag: null, realName: 'Ann Lee' }],
+    ['Ann "A "B" C" Lee', { ign: 'A "B" C', tag: null, realName: 'Ann Lee' }],
+    ['Ann Lee', { ign: null, tag: null, realName: 'Ann Lee' }],
+    ['Ann "" Lee', { ign: null, tag: null, realName: 'Ann "" Lee' }],
+  ])('%s', (name, parts) => {
+    expect(splitPlayerName(name)).toEqual(parts);
   });
 });

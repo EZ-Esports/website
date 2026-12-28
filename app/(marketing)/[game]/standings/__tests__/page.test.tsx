@@ -25,7 +25,7 @@ describe('StandingsPage Team Click-Redirect', () => {
   const mockSeason = {
     id: 'season-1',
     name: 'Fall 2024',
-    gameSlug: 'valorant',
+    gameSlug: 'league-of-legends',
     isActive: true,
     outcomesPublic: true,
   };
@@ -77,19 +77,19 @@ describe('StandingsPage Team Click-Redirect', () => {
       });
 
       const jsx = await StandingsPage({
-        params: Promise.resolve({ game: 'valorant' }),
+        params: Promise.resolve({ game: 'league-of-legends' }),
       });
       const html = renderToStaticMarkup(jsx);
 
       // Brooklyn Tech has a slug -> rendered as link
-      expect(html).toContain('href="/valorant/teams/brooklyn-technical-high-school"');
+      expect(html).toContain('href="/league-of-legends/teams/brooklyn-technical-high-school"');
       expect(html).toContain('Brooklyn Technical High School');
       expect(html).toContain('hover:text-[var(--game-accent)]');
       expect(html).toContain('hover:underline');
 
       // Stuyvesant has no slug -> plain text, not linked
       expect(html).toContain('Stuyvesant High School');
-      expect(html).not.toContain('/valorant/teams/stuyvesant');
+      expect(html).not.toContain('/league-of-legends/teams/stuyvesant');
     });
   });
 
@@ -120,11 +120,11 @@ describe('StandingsPage Team Click-Redirect', () => {
       });
 
       const jsx = await StandingsPage({
-        params: Promise.resolve({ game: 'valorant' }),
+        params: Promise.resolve({ game: 'league-of-legends' }),
       });
       const html = renderToStaticMarkup(jsx);
 
-      expect(html).toContain('href="/valorant/teams/bronx-high-school-of-science"');
+      expect(html).toContain('href="/league-of-legends/teams/bronx-high-school-of-science"');
       expect(html).toContain('Bronx High School of Science');
       expect(html).toContain('0-0');
     });
@@ -278,11 +278,11 @@ describe('StandingsPage Team Click-Redirect', () => {
       });
 
       const jsx = await StandingsPage({
-        params: Promise.resolve({ game: 'valorant' }),
+        params: Promise.resolve({ game: 'league-of-legends' }),
       });
       const html = renderToStaticMarkup(jsx);
 
-      expect(html).toContain('href="/valorant/teams/brooklyn-technical-high-school"');
+      expect(html).toContain('href="/league-of-legends/teams/brooklyn-technical-high-school"');
       expect(html).toContain('Brooklyn Technical High School — Varsity');
       expect(html).toContain('Brooklyn Technical High School — JV');
     });

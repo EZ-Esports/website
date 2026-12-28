@@ -4,9 +4,10 @@ import Card from '@/app/components/ui/Card';
 import { getArchiveSeasons, getGameTournaments } from '@/app/lib/db/queries';
 import { getGameSeasonList, type GameSeason } from '@/app/lib/db/season-pages';
 import ArchiveCommandDeck from '@/app/components/sections/ArchiveCommandDeck';
-import { GAMES, GAME_SLUGS } from '@/app/lib/constants';
+import { GAMES, GAME_SLUGS, usesBroadcast } from '@/app/lib/constants';
 import type { GameSlug } from '@/app/types';
 import { rethrowUnlessBuild } from '@/app/lib/build-phase';
+import ArchiveRoll from './_broadcast/ArchiveRoll';
 import { seasonPath } from '@/app/lib/season-routes';
 import { seasonListTag, seasonTag, tagPage } from '@/app/lib/season-tags';
 
@@ -41,6 +42,10 @@ export async function renderArchives(game: GameSlug) {
 
   const gameConfig = GAMES[game];
 
+  if (usesBroadcast(game)) {
+    return <ArchiveRoll game={game} seasons={seasons.map((s) => ({ ...s, bracketHref: brackets.get(s.id) }))} />;
+  }
+
   return (
     <main className="min-h-[60vh]">
       <Section>
@@ -69,7 +74,12 @@ export async function renderArchives(game: GameSlug) {
               slug: game,
               displayName: gameConfig.displayName,
               accent: gameConfig.accent,
-              seasons: seasons.map((s) => ({ ...s, gameSlug: game, bracketHref: brackets.get(s.id) })),
+              // The deck is a client component: send it only the fields it shows.
+              seasons: seasons.map(({ championSlug: _slug, championLogoUrl: _logo, ...s }) => ({
+                ...s,
+                gameSlug: game,
+                bracketHref: brackets.get(s.id),
+              })),
             }}
           />
         )}

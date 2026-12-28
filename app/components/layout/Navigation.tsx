@@ -80,7 +80,7 @@ export default function Navigation({ onNavigate }: NavigationProps) {
         { label: 'VALORANT', href: getGameRoute('valorant') },
         { label: GAMES['team-fight-tactics']?.displayName || 'Teamfight Tactics', href: getGameRoute('team-fight-tactics') },
         { label: GAMES['league-of-legends']?.displayName || 'League of Legends', href: getGameRoute('league-of-legends') },
-        { label: 'Past Seasons', href: ROUTES.archives, exact: true, separated: true },
+        { label: 'Past Seasons', href: ROUTES.archives, separated: true },
       ],
     },
     {
