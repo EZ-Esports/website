@@ -234,4 +234,4 @@ No commits 1–10 Aug.
 
 ## VALORANT competition pages redesign (spec-081)
 
-- 28 Dec 2026 (PR #TBD): Valorant's hub, tab bar, schedule, standings, teams, school pages and archive leave the shared card layouts for a broadcast-style design built on the EZ slash. `broadcast` in `GAMES` switches it on per game. See [spec-081](spec-081-valorant-hub-redesign.md).
+- 28 Dec 2026 (PR #383): Valorant's hub, tab bar, schedule, standings, teams, school pages and archive leave the shared card layouts for a broadcast-style design built on the EZ slash. `broadcast` in `GAMES` switches it on per game. See [spec-081](spec-081-valorant-hub-redesign.md).

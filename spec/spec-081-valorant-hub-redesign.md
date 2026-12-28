@@ -1,6 +1,6 @@
 # spec-081: VALORANT competition pages redesign
 
-**PR:** #TBD. **Date:** 28 Dec 2026. **Migration:** none.
+**PR:** #383. **Date:** 28 Dec 2026. **Migration:** none.
 
 ## Context
 
